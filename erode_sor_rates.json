@@ -1,0 +1,632 @@
+[
+  {
+    "code": "37",
+    "description": "Mason for Brick Work - I Class",
+    "unit": "Day",
+    "rate": 1232.7
+  },
+  {
+    "code": "37A",
+    "description": "Mason for Brick Work - II Class",
+    "unit": "Day",
+    "rate": 1150.8
+  },
+  {
+    "code": "2",
+    "description": "Mild Steel Flats of all sizes          47.00",
+    "unit": "Kg",
+    "rate": 52.1
+  },
+  {
+    "code": "3",
+    "description": "Mild Steel Square Rods of all sizes          47.00",
+    "unit": "Kg",
+    "rate": 52.1
+  },
+  {
+    "code": "82",
+    "description": "Steel - special extruded sections for steel windows and ventilators conforming to I.S.S. 7452 / 1990 including Fabrication charges",
+    "unit": "Kg",
+    "rate": 69.6
+  },
+  {
+    "code": "91",
+    "description": "Hydraulic Floor springs of various sizes double acton hydraulic floor sping of approved quality, brand, manufacture asper BIS standards for doors including cost of cutting floors as required, embedding in to floors and Stainles Steel Cover plates with Aluminium Pivet and single piece M.S. sheet outer box with side plate etc., capaple of taking upto 130 Kg. weight from door shutter, like HARDWYN make (U-32) or its euivalent with ISI monogram.",
+    "unit": "Each",
+    "rate": 2095.0
+  },
+  {
+    "code": "129",
+    "description": "RCC door frame of 100mm x 65mm cross sectional size with necessary rebate for housing the shutters, manufactured with cement concrete of grade not less than M20 using 10 mm and below graded stone jelly and using steel reinforcement as per C.E. (B) circular instructions.",
+    "unit": "RM",
+    "rate": 279.7
+  },
+  {
+    "code": "130",
+    "description": "Stainless Steel (Salem Stainless Steel) Door Frame (Box Section using Stainless Steel Plate of 1 mm thick) of size 100 mm x 60 mm with a rebate of 30 / 35 mm x 15 mm on one side of the frame including supplying and fixing dovetail splayed end stainless steel Hold fast etc.,",
+    "unit": "RM",
+    "rate": 918.0
+  },
+  {
+    "code": "131",
+    "description": "Stainless Steel (Salem Stainless Steel) Door Frame (Box Section using Stainless Steel Plate of 1.6mm thick) of size 100mm x 60mm with a rebate of 30 / 35mm x 15mm on one side of the frame including supplying and fixing dovetail splayed end stainless steel hold fast etc.,",
+    "unit": "RM",
+    "rate": 1241.0
+  },
+  {
+    "code": "",
+    "description": "Parliament Hinges(  Steel) size -125 mm x 150 mm",
+    "unit": "Nos",
+    "rate": 375.0
+  },
+  {
+    "code": "",
+    "description": "Steel  Butt  Hinges  (125 mm x   30mm)",
+    "unit": "Nos",
+    "rate": 115.0
+  },
+  {
+    "code": "",
+    "description": "Steel Pivot Hinge of Size 3 \"",
+    "unit": "Nos",
+    "rate": 400.0
+  },
+  {
+    "code": "",
+    "description": "Stainless  steel  Pivot Hinge of Size  3 \"",
+    "unit": "Nos",
+    "rate": 750.0
+  },
+  {
+    "code": "",
+    "description": "Steel  Collapsible  Telescopic  Props  of size  2.0mx2.0m  Expandable  Upto 3.60m",
+    "unit": "Nos",
+    "rate": 1760.0
+  },
+  {
+    "code": "",
+    "description": "Steel Collapsible  Telescopic  Props  of size 2.4mx3.0m Expandable Upto 4.90m",
+    "unit": "Nos",
+    "rate": 2260.0
+  },
+  {
+    "code": "",
+    "description": "Steel Collapsible  Telescopic  Props  of size  3mx3.0m  Expandable  Upto  5.5m",
+    "unit": "Nos",
+    "rate": 2650.0
+  },
+  {
+    "code": "",
+    "description": "Steel  Adjustable  Span of Size 2mx2m   Expandable  Upto  3.60m",
+    "unit": "Nos",
+    "rate": 2950.0
+  },
+  {
+    "code": "",
+    "description": "Crushed  Gravel  Sand  (Plastering  Sand)",
+    "unit": "Cum",
+    "rate": 3734.0
+  },
+  {
+    "code": "",
+    "description": "Supplying and fixing of cubicle partition walls, with cubicle sizes as per measurements and the required colour  of  12mm  compact  laminate  HPL  boards. The door size is 600mm x 1785mm, and the panel width  is  1700mm.  The  overall  height  is  1995mm (including  150mm  ground  clearance),  with  the following accessories: Stainless steel (Grade-316) and  aluminium,  SS  gravity  hinges,  SS  adjustable legs,  SS  coat  hooks,  SS  door  knobs,  aluminium U-channels,  SS  locksets  with  indicators,  anodized aluminium   top   rails,   aluminium   door   stopper channels,  screws  (SS  Grade-304)  and  wall  plugs, and  noise-deafening  tapes  for  grooves  in  doors and pilasters. The work shall be complete and as directed by the departmental officers.(Suitable for Toilet Portion)",
+    "unit": "Sq.m",
+    "rate": 7000.0
+  },
+  {
+    "code": "",
+    "description": "Stainless  steel  (Grade  304)  water  tank  of  1000 litres capacity with shell thickness 0.60 mm",
+    "unit": "Nos",
+    "rate": 20250.0
+  },
+  {
+    "code": "",
+    "description": "Supplying,   Providing   and   fixing   in   position   of Stainless  Steel  Rebars  of  Grade  G  410L  Ferritic confirming to IS 16651:2017 for RCC works of any dia. from 8mm to 32mm including handling, fixing straightening,  wastage,  cutting,  bending,  placing in position, binding etc. complete in all respects as directed by the departmental officers.",
+    "unit": "MT",
+    "rate": 146000.0
+  },
+  {
+    "code": "",
+    "description": "Supply  and  installation  of  Stainless  Steel  False Ceiling  (SS  Clip-in),  square/square  bevel  edge panels,  unperforated,  Stainless  steel  (304  grade) core ceiling panels, 600x600x0.5mm having weight 4kg/m2, installed in ceiling using Spring-T system. Spring-T  system  of  600x600mm  module  includes strut  MC40  bracket,  2mm  thick,  suspended  with Z-clip (not by) and strut TR6 suspension rods of 6mm dia, 1000mm in length @ 1200mm c/c bothways. Strut main channel MC40 with sectional thickness 0.8mm,  length  3000mm,  equal  flanges  of  12mm and web 37mm held by brackets @ 1200mm c/c. Strut MC40 jointer to be used for continuity strut spring-T bracket of size 40mm are then mounted on each main channel MC40 @ 600mm c/c in stagerred position with strut MC40 brackets. Strut spring-T of length 3000mm, base 36mm wide, depth of 24mm held in position by springT bracket, perpendicular to strut MC40. Strut spring-T jointer to be used for continuitySS  Clip-in,  600x600mm  panels  snipped and  secured  in  position  with  strut  spring-T.  Strut WC30  wall  channel,  sectional  thickness  0.5mm, length 3000mm, unequal flanges of 20 & 30mm and web of 21mm fastened on periphery wall at level such that free ends of panels can rest inside it. Technical Parameters Fire (Class) - 1 Climate (°C, RH) - 50,\n99 Green (VOC, RC %) - Low, 25 as directed by the department officers. The cost includes, cost of material, cost of labour, Scaffolding, Transportation, Conveyance  Etc.  complete  complying  to  standard\nspecication.",
+    "unit": "Sq.m",
+    "rate": 8500.0
+  },
+  {
+    "code": "",
+    "description": "Supply and Installation of Metal Designer acoustics False  ceilings  Lay-in  Megaperforation  (slotted)  / Square  25mm/  Circle  25mm/    cosmos  random perforation,   Stepped   edge,   having   perforations backlined   with   thin   acoustic   nonwoven   black acoustical fleece, galvanised mild steel core, ceiling panels  of  size  595x595x0.5mm  having  weight  of base panel 3.5kg/m2, suspended by using 0.3mm thick  T15  metal  grid  system.  T15  ceiling  grid system of 600x600mm module includes WA15W30, sectional  thickness  0.4mm  with  unequal  flanges of  15/19mm,  length  3000mm,  fixed  along  the perimeter  of  walls  with  the  help  of  nylon  sleeves and  suitable  fasteners  at  300mm  centers.  Then suspend the MT15W36, sectional thickness 0.3mm with flange width 15mm, height 32mm and length 3600mm from the soffit slab with help of soffit cleat and wire rod with leveling spring clip at 1200mm centres. Extra support to be added near jointing of two MT15 so that end cantilever should not be more than 150mm. CT15W12 sectional thickness 0.3mm with flange width 15mm, height 26mm and length 1200mm is interlocked into the pre-cut slots in the Main  T15  at 600mm centers in  the  perpendicular direction to the Main T15. Finally CT15W06, sectional thickness 0.3mm with flange width 15mm, height 26mm and length 600mm are interlocked into the precut  slots  in  the  CT15W12  CrossT  in  direction parallel  to  the  Main  T15  to  result  in  600x600mm module.  Lay-in  Megaperforation,  stepped  edge  of size 595x595x0.5mm shall be placed into the grid size of 600x600mm. The system is backlined with acoustical infill Synthetic Polyfiber 5x50. Technical Parameters  Fire  (Class)  -  A  Acoustics  -NRC  upto\n0.9  (For  E600*  Mounting)  Climate  (°C,  RH)-50, 90 Light reflectance (%) -75 Green (VOC, RC %)\n- Low, 25 as directed by the department officers. The cost includes, cost of material, cost of labour, Scaffolding,    Transportation,    Conveyance    Etc.\ncomplete complying to standard specication.",
+    "unit": "Sq.m",
+    "rate": 8000.0
+  },
+  {
+    "code": "",
+    "description": "Supply  and  installation  of  Stainless  Steel  Wall panels  (SS  Clip-in),  square/square  bevel  edge panels,  unperforated,  Stainless  steel  (304  grade) core ceiling panels, 600x600x0.5mm having weight 4kg/m2, installed on wall using strut system and Spring-T. The Strut framework systems indudes Strut CC25 thickness 0.55mm, length 3600mm, knurled web 35, depth 25mm and equal flanges 15mm is fastened to wall positioned horizontally in a regular manner  at  600mm  centres.  Then  fasten  Hold-on wall clamp by suitable fasteners on Strut CC25, at 600mm centres both ways. Strut Spring-T is then held in position by hold-on damp vertically @ every 600mm  centers.  SS  Clip-in  tiles  600x600x0.5mm are then clipped into Spring-T. Technical Parameters Fire (Class) - 1 Climate (°C, RH) - 50, 99 Green (VOC, RC %) - Low, 25 as directed by the department officers.  The  cost  includes,  cost  of  material,  cost of labour, Scaffolding, Transportation, Conveyance Etc. complete complying to standard specication.",
+    "unit": "Sq.m",
+    "rate": 8350.0
+  },
+  {
+    "code": "",
+    "description": "Span Range: 6.0m to 15.0m c/c of Beam Material: Pre-painted Galvalume Coated Steel Sheets\nBase Metal Thickness ‘BMT’: 0.80 mm (+/- 0.02mm) After Paint Thickness ‘APT”: 0.85 mm (+/-0.02mm)",
+    "unit": "Sq.m",
+    "rate": 2550.0
+  },
+  {
+    "code": "",
+    "description": "Span Range: 15.0m to 18.0m c/c of Beam Material: Pre-painted Galvalume Coated Steel Sheets\nBase Metal Thickness ‘BMT’: 0.90 mm (+/-0.02mm) After Paint Thickness ‘APT”: 0.95 mm (+/-0.02mm)",
+    "unit": "Sq.m",
+    "rate": 2675.0
+  },
+  {
+    "code": "",
+    "description": "Span Range: 18.0m to 21.0m c/c of Beam Material: Pre-painted Galvalume Coated Steel Sheets\nBase Metal Thickness ‘BMT’: 1.00 mm (+/-0.02mm) After Paint Thickness ‘APT”: 1.05 mm (+/-0.02mm)",
+    "unit": "Sq.m",
+    "rate": 2815.0
+  },
+  {
+    "code": "",
+    "description": "Span Range: 21.0m to 23.0m c/c of Beam Material: Pre-painted Galvalume Coated Steel Sheets\nBase Metal Thickness ‘BMT’: 1.10 mm (+/-0.02mm) After Paint Thickness ‘APT”: 1.15 mm (+/-0.02mm)",
+    "unit": "Sq.m",
+    "rate": 2925.0
+  },
+  {
+    "code": "",
+    "description": "Span Range: 23.0m to 25.0m c/c of Beam Material: Pre-painted Galvalume Coated Steel Sheets\nBase Metal Thickness ‘BMT’: 1.20 mm (+/-0.02mm) After Paint Thickness ‘APT”: 1.25 mm (+/-0.02mm)",
+    "unit": "Sq.m",
+    "rate": 3050.0
+  },
+  {
+    "code": "",
+    "description": "Span Range: 25.0m to 27.0m c/c of Beam Material: Pre-painted Galvalume Coated Steel Sheets\nBase Metal Thickness ‘BMT’: 1.30 mm (+/-0.02mm) After Paint Thickness ‘APT”: 1.35 mm (+/-0.02mm)",
+    "unit": "Sq.m",
+    "rate": 3175.0
+  },
+  {
+    "code": "",
+    "description": "Span Range: 27.0m to 29.0m c/c of Beam Material: Pre-painted Galvalume Coated Steel Sheets\nBase Metal Thickness ‘BMT’: 1.40 mm (+/-0.02mm) After Paint Thickness ‘APT”: 1.45 mm (+/-0.02mm)",
+    "unit": "Sq.m",
+    "rate": 3350.0
+  },
+  {
+    "code": "",
+    "description": "Span Range: 29.0m to 30.0m c/c of Beam Material: Pre-painted Galvalume Coated Steel Sheets\nBase Metal Thickness ‘BMT’: 1.50 mm (+/-0.02mm) After Paint Thickness ‘APT”: 1.55 mm (+/-0.02mm)",
+    "unit": "Sq.m",
+    "rate": 3550.0
+  },
+  {
+    "code": "",
+    "description": "Span Range: 30.0m to 32.0m c/c of Beam Material: Pre-painted Galvalume Coated Steel Sheets\nBase Metal Thickness ‘BMT’: 1.60 mm (+/-0.02mm) After Paint Thickness ‘APT”: 1.65 mm (+/-0.02mm)",
+    "unit": "Sq.m",
+    "rate": 3875.0
+  },
+  {
+    "code": "",
+    "description": "Providing  and  fixing  of  Mira  Gold/Rosa  gold/Grey 5mm   (premium   GRIHA   rated   lacquered   glass) manufactured industrially by curtain coating process with PU lacquer (50 micron thick), opaque (if viewed against  a  support  wall)  conforming  to  EN  16477 standards for back painted glass of approved color by departmental officials fixed with compatible Neutral Alkoxy based Silicone having Shear Bond Strength (Dry 24 hours) greater than 450 kpa and tack free time  of  10  to  30  mins  compatible  for  installation of mirror and lacquered glass or mirror mounting tape  Foam  based  double  sided  adhesive  tape  for instantaneous adhesion, compatible with mirror and lacquered  glass  having  Shear  bond  strength  (Dry 15 mins) of 250 to 350 kpa on a perfectly levelled 12mm  thick  water  proof  marine  plywood/MDF/ Mineral fibre board which is mounted on the RCC wall  or  any  other  structure.The  contractor  should submit  test  reports  for  backpainted  glass  from manufacturer High humidity Resistance (conforms to BS EN 1036 1999); Color fastness ISO 105802 standard & Mechanical Resistance 1SO 7784 (Taber Abrasion test) ISO 2409 (Cross Hatch Test) standard The  manufactured  backpainted  glass  should  be environmentally  friendly  (no  lead,  no  arsenic,  no copper,   no   formaldehyde)   appropriate   recycled content (12% post industrial/6% post consumer); compressive strenght (1000 MPa) & tensile strenght (40  MPa),  same  as  float  glass  complete  and  as directed by the departmental engineers.",
+    "unit": "Sq.m",
+    "rate": 1830.0
+  },
+  {
+    "code": "",
+    "description": "Fabricating, Supplying and fixing in position Mosquito net  arrangements  of  Openable  type.  The  Outer frame shall be made with Powder coated Aluminium Natural colour matt finishAluminium Hollow section of size 31mmx40mmx1.55mm. The Vertical center Mullion made with Aluminium Hollow section of size 55mmx11mmx1.55mm.The Horizontal and Vertical Aluminium  Hollow  section  Shutter  frame  of  size 31mmx13mm with a thickness of 1.55mm. The Mid Horizontal Aluminium Hollow section frame provided in the shutter with a size of 10mmx11mmx1.55mm. The  Epoxy  coated  Stainless  Steel  304  grade  wire mesh  with  dia  of  0.19mm  shall  be  provided  for Net. The U shaped Aluminium handle provided in the each shutter with a size of 19mmx26mm. The Connection Mechanism between Shutter and Outer frame that enables opening the Mosquito net. The Mosquito net arrangement should be fixed to the window  with  100%  packing  with  Screws,  Silicon packing all around the frames with including cost of all materials, labours, power consumption required for  fabrication,  drilling  holes  in  RCC  column/wall, masonry walls, Window frames, wherever necessary with  drills  to  the  required  extent  and  make  good to  the  original  conditions  after  fixing  and  also  as directed.  All  the  Aluminium  sections  are  to  the powder  coated  with  matt  finish  under  electrically controlled  conditions  in  accordance  with  relevant IS  Code  etc.complete  complying  with  standard specification and as directed by the departmental officers.",
+    "unit": "Sq.m",
+    "rate": 4700.0
+  },
+  {
+    "code": "",
+    "description": "Fabricating, Supplying and fixing in position Mosquito net arrangements of Sliding type. The Outer Sliding frame shall be made with Powder coated Aluminium Natural colour matt finish Aluminium Hollow section of   size   40mmx38mmx1.55mm.   The   Horizontal and Vertical Aluminium Hollow section Slidingtrack shutter frame of size 20mmx44mmx1.55mm. The Mid  Horizontal  Aluminium  Hollow  section  frame provided in the sliding track shutter with a size of 10mmx11mmx1.55mm. The Epoxy coated Stainless Steel 304 grade wire mesh with dia of 0.19mm shall be provided for Net. The Mosquito net arrangement should be fixed to the window with 100% packing with Screws, Silicon packing all around the frames with including cost of all materials, labours, power consumption required for fabrication, drilling holes in RCC column/wall, masonry walls, Window frames, wherever necessary with drills to the required extent and make good to the original conditions after fixing and  also  as  directed.  All  the  Aluminium  sections are  to  the  powder  coated  with  matt  finish  under electrically   controlled   conditions   in   accordance with  relevant  IS  Code  etc.  complete  complying with standard specification and as directed by the departmental officers.",
+    "unit": "Sq.m",
+    "rate": 4900.0
+  },
+  {
+    "code": "",
+    "description": "Fabricating,    Supplying    and    fixingin    position Mosquito net arrangements of fixed type. The Outer frame shall be made with Powder coated Aluminium Natural colour matt finish Aluminium Hollow section of size 31mmx40mmx1.55mm. The Vertical center Mullion made with Aluminium Hollow section of size 55mmx11mmx1.55mm. The Horizontal and Vertical Aluminium  Hollow  section  Shutter  frame  of  size 31mmx13mm with a thickness of 1.55mm. The Mid Horizontal Aluminium Hollow section frame provided in the shutter with a size of 10mmx11mmx1.55mm. The  Epoxy  coated  Stainless  Steel  304  grade  wire mesh with dia of 0.19mm shall be provided for Net. The Mosquito net arrangement should be fixed to the window with 100% packing with Screws, Silicon packing all around the frames with including cost of all materials, labours, power consumption required for  fabrication,  drilling  holes  in  RCC  column/wall, masonry  walls,  Window  frames,  where  necessary with drills to the required extent and make good to the original conditions after fixing also as directed. All  the  Aluminium  sections  are  to  the  powder coated with matt finish under electrically controlled conditions in accordance with relevant IS Code etc. complete complying wit standard specification and as directed by the departmental officers.",
+    "unit": "Sq.m",
+    "rate": 4700.0
+  },
+  {
+    "code": "",
+    "description": "Supplying    and    erecting    Safety    Scaffolding arrangement  using  Cup-lock  system,  having  a standard  width  of  1.20m,  provided  for  working platform  in  the  peripheral  area  of  the  high  rise building. The Safety Scaffolding arrangement shall be formed by using vertical hot rolled steel pipe of 40mm diameter with a thickness of 2.90mm. The vertical pipe shall have a steel cup arrangement of 80mm diameter to hold the horizontal ledger pipe with  top  movable  lock  arrangement  made  up  of Cast Iron. The above cup arrangement to hold the ledger pipe shall be welded to the vertical pipe at a distance of every 0.50m c/c. The horizontal ledger pipe  with  various  lengths  ranging  from  0.90m  to 2.0m may be used with a diameter of 40mm and with a thickness of 2.90mm made up of Hot rolled steel. The horizontal ledger pipe shall be provided at a vertical height of every 1m. Both the ends of the  horizontal  ledger  pipe  shall  be  welded  with  a steel plate of 100mm length and a width of 60mm at  the  center  and  35mm  at  both  the  edges.  The Whole  arrangement  shall  be  placed  above  the bottom base arrangement having fixed/ adjustable mechanism made with a base plate of size 150 mm x  150mm  with  a  suitable  thickness  as  required. The  working  platform  Jally  of  suitable  required size  shall  be  fabricated  using  MS  square  pipes of   size   25mm   x   25mm.   Necessary   Clamps/ Clips  with  bolt  and  nut  arrangement  shall  be provided  to  the  working  platform  jally  to  hold it    with    the    abovesaid    scaffolding    System. Necessary Stay arrangement for the above scaffolding system shall be made at Ground level and at every Floor level using Hot rolled steel pipes of diameter 40mm with clamps. The above stay arrangements shall be provided at every 6m in horizontal direction and at every 3.6m/ floor level in vertical direction. The cost includes material and fabrication charges of  all  materials,  transportation,  labour  chareges for  erection  &  dismantling  of  scaffolding,  etc  as per  standard  specification  and  as  directed  by  the departmental officers. (It Should be adopted for High  rise  building  having  height  more  than 18.30m from Ground Level only)",
+    "unit": "Sq.m",
+    "rate": 139.0
+  },
+  {
+    "code": "",
+    "description": "Supply  and  installation  of  two-track  sliding  uPVC windows shall utilize uPVC profile sections with an outer wall thickness of 2.30mm (±0.2mm), featuring an outer frame of 60mm x 52mm, a shutter of 66mm x 42mm x 50mm, an interlock of 45mm x 36mm, and a glazing bead of 24.5mm x 16mm. All frame, sash, and mullion profiles shall be reinforced, where required,  with  a  1mm  thick  GI  steel  section,  and windows are to be equipped with security devices such as touch locks or crescent locks, nylon rollers, and an aluminium track, all compliant with relevant specifications and departmental directives. Glazing shall consist of 5mm thick Plain or Pinhead glass, secured  by  TPE  (Grey)  weather-sealed  gaskets, while all corners and mullion joints of the frame and sash shall be mitred cut and fusion welded without mechanical  joints,  with  all  welded  joints  neatly trimmed  to  a  grooved  nib  finish,  ensuring  sharp- edge-free  products.  The  complete  window  units shall be fixed into pre-finished openings by drilling and fastening through the outer frame with high- quality fasteners, and silicon sealant shall be applied to fill the gap between the wall and window frame for  a  leak-proof  installation  and  complete  finish etc., Complete and as directed by the department officers.",
+    "unit": "Sq.m",
+    "rate": 6500.0
+  },
+  {
+    "code": "",
+    "description": "Supply  and  installation  of  two-track  sliding  uPVC windows  with  integrated  fly  mesh  shall  utilize uPVC profile sections with an outer wall thickness of  2.30mm  (±0.2mm),  featuring  an  outer  frame of 92mm x 52mm x 52mm, a shutter of 66mm x 42mm x 50mm, an interlock of 45mm x 36mm, a glazing bead of 24.5mm x 16mm, and a fly mesh shutter of  66mm x  30mm. All  profiles  of  frames, sash,   and   mullion   shall   be   reinforced,   where required,  with  1mm  thick  GI  steel  sections.  Each window  will  be  equipped  with  various  security devices,  such  as  touch  locks  or  crescent  locks, along with nylon rollers and an aluminium track for smooth operation, all supplied as per requirements, compliant   with   relevant   specifications,   and   as directed by departmental personnel. The windows shall   incorporate   5mm   thick   Plain   or   Pinhead glass, held securely by TPE (Grey) weather-sealed gaskets. All corners and mullion joints of the frame and sash are to be mitred cut and fusion welded without any mechanical joints, with all welded joints neatly trimmed and finished with a grooved nib to ensure the final products are free from sharp edges. The complete window units shall be fixed into pre- finished openings by drilling and fastening through the   outer   frame   using   high-quality   fasteners, and  silicon  sealant  will  be  applied  to  fill  the  gap between the wall and window frame for a leak-proof installation and complete finish etc., Complete and as directed by the department officers.",
+    "unit": "Sq.m",
+    "rate": 7300.0
+  },
+  {
+    "code": "",
+    "description": "Supply and installation of three-track sliding uPVC windows shall utilize uPVC profile sections with an outer wall thickness of 2.30mm (±0.2mm), featuring an  outer  frame  of  112mm  x  52mm  x  112mm,  a shutter of 66mm x 42mm x 50mm, an interlock of 45mm x 36mm, and a glazing bead of 24.5mm x 16mm. All profiles of frames, sash, and mullion shall be reinforced, wherever required, with a 1mm thick GI  steel  section.  Each  window  is  to  be  equipped with various security devices, such as touch locks or crescent locks, along with nylon rollers and an aluminium track for smooth operation, all supplied as   per   requirements,   compliant   with   relevant specifications,  and  as  directed  by  departmental personnel. The windows shall incorporate 5mm thick Plain or Pinhead glass, held securely by TPE (Grey) weather-sealed  gaskets.  All  corners  and  mullion joints of the frame and sash are to be mitred cut and fusion welded without any mechanical joints, with all welded joints neatly trimmed and finished with a grooved nib to ensure the final products are free from sharp edges. The complete window units shall be fixed into pre-finished openings by drilling and fastening through the outer frame using high- quality fasteners, and silicon sealant will be applied to fill the gap between the wall and window frame for  a  leak-proof  installation  and  complete  finish etc., Complete and as directed by the department officers.",
+    "unit": "Sq.m",
+    "rate": 7300.0
+  },
+  {
+    "code": "",
+    "description": "The supply and installation of UPVC partitions with doors shall utilize UPVC profile sections with an outer wall thickness of 2.30mm (±0.2mm), featuring an outer frame of 74mm x 60mm x 56mm, a shutter of 104mm x 60mm x 66mm, a mullion of 72mm x 60mm x 36mm, a glazing bead of 35mm x 18mm, a 20mm multi-chambered hollow uPVC panel section of 150mm x 20mm, and a uPVC panel bead of 19mm x 16mm. All profiles of frames, sash, and mullion shall be reinforced, where required, with 1mm thick GI steel sections. The door will be equipped with 3D hinges for enhanced weight holding capacity, and security  devices  such  as  multipoint  lock  systems with a cylinder lock facilitated handle, all compliant with   relevant   specifications   and   departmental directives.  Glazing  or  uPVC  panels  shall  be  5mm thick Plain Toughened or uPVC panel grip, held by TPE  (Grey)  weather-sealed  gaskets.  All  corners and mullion joints of the frame and sash shall be mitred  cut  and  fusion  welded  without  mechanical joints, with all welded joints neatly trimmed to a grooved nib finish, ensuring the finished products are free from sharp edges. The complete units shall be fixed into pre-finished openings by drilling and fastening through the outer frame using high-quality fasteners, and silicon sealant shall be applied to fill the gap between the wall and the frame for a leak- proof  installation  and  completion  etc.,  Complete and as directed by the department officers.",
+    "unit": "Sq.m",
+    "rate": 9500.0
+  },
+  {
+    "code": "232",
+    "description": "Add for painting / tarring for Hex Nipple",
+    "unit": "Each",
+    "rate": 2.41
+  },
+  {
+    "code": "244",
+    "description": "Supplying and fixing in position White / Colour Glazed Model Floor Mounted European Water Closet of best quality and approved make with 100mm “P” or “S” trap connecting with CI pipe of 100mm dia / PVC pipe of 110mm dia, double flapped rigid PVC black seat and seat cover with CP brass hinges including cost of white cement, cement for packing, spun yarn, teak wood plugs, brass screws, etc., including supplying  and  fixing  10  litres  capacity  PVC  /  12.5  litres capacity porcelin low level flushing tank with a pair of CI brackets, etc.,  complete  with all  fittings, such as, 15mm brass ball valve with polythene float with brass handle, union coupling connected by means of 40mm white PVC flush hand using indian adopter joint including all internal fittings, such as, 15mm bras connections, 15mm GM wheel valve, 15mm brass nipple (2 Nos.), 15mm nylon connection, TW plugs, screws and also giving necessary connection to the PVC pipe and painting the CI brackets with 2 coats of approved paint over one coat of red oxide primer, dismantling the masonry and re-doing the dismantled masonry to original condition, etc., complete complying with standard specifications.  (The EWC and flushing tank with all accessories should be got approved by the Executive Engineer before use on works) Floor Fitting",
+    "unit": "Each",
+    "rate": 5073.0
+  },
+  {
+    "code": "245",
+    "description": "Supplying and fixing in position White / Colour Special Delux Model   Glazed   Cascade   Type   Parryware   /   Hindware   / Equivalent Wall Mounted European Water Closet of best quality  and  approved  make  with 100mm  “P” or  “S” trap connecting with CI pipe of 100mm dia / PVC pipe of 110mm dia, double flapped rigid PVC black seat and seat cover with CP brass hinges including cost of white cement, cement for packing, spun yarn, teak wood plugs, brass screws, etc., including supplying and fixing 10 litres capacity PVC / 12.5 litres capacity porcelin low level flushing tank with a pair of CI brackets, etc., complete with all fittings, such as, 15mm brass ball valve with polythene float with brass handle, union coupling connected by means of 40mm white PVC flush hand using indian adopter joint including all internal fittings, such as, 15mm bras connections, 15mm GM wheel valve, 15mm brass nipple (2 Nos.), 15mm nylon connection, TW plugs, screws and also giving necessary connection to the PVC pipe and painting the CI brackets with 2 coats of approved paint over one coat of red oxide primer, dismantling the masonry and re-doing the dismantled masonry to original condition, etc., complete complying with standard specifications.  (The EWC and flushing tank with all accessories should be got approved by the Executive Engineer before use on works) with 10 litres capacity flushing tank with all internal  dual flush fittings with normal seat cover\nWall Fitting",
+    "unit": "Each",
+    "rate": 5888.0
+  },
+  {
+    "code": "248",
+    "description": "Manufacturing, Supplying and Fixing of Stainless Steel Hand rails for staircase using 50mm dia 304L Grade Stainless Steel pipe of 1.60mm thick at required locations to a height of 900mm  from  finished  floor  level  welded  to  38mm  dia\nStainless  Steel  pipe  post  of  1.00mm  thick as  vertical  at 900mm centre with 2 Nos. of 25mm dia intermediate horizontal stainless steel pipe of 1.60mm thick in between. The vertical pipe has to be welded to the 100 X 100 X 6mm MS base plate encased in the base concrete.  The rate is inclusive of the charges for cutting, bending, welding, grinding, polishing, conveyance, electrical charges, etc. complete",
+    "unit": "sq.m.",
+    "rate": 5536.0
+  },
+  {
+    "code": "249",
+    "description": "Manufacturing, Supplying and Fixing of Stainless Steel Hand rails for staircase near wet riser using 50mm dia 304L Grade Stainless Steel pipe of 1.60mm thick will be provided with tubular supports made of 304L Grade Stainless Steel pipe of 25mm  dia  of  1.60mm  thick  welded  to  the  railing.The supports will be grouted  into the wall and provided with 93.00mm thick Stainless Steel circular base plate of 304 Grade. The rate shall included for grouting into concrete with necessary supporting  arrangements  the  hand  rail  in  floor polishing buffing, bonding, cutting, grinding, conveyance, welding charges, electrical charges, etc. complete",
+    "unit": "RM",
+    "rate": 1843.0
+  },
+  {
+    "code": "252",
+    "description": "Stainless Steel Health Faucet",
+    "unit": "Each",
+    "rate": 1013.0
+  },
+  {
+    "code": "269",
+    "description": "UPVC Window\nSpecification:\nSupplying  and  fixing  UPVC  (Un-Plasticized Polyvinyl Chloride) Windows of casement type (open) from the profile\t\tthe size of outer frame 60mm x 58mm and shutter profile are reinforcement with GI/1mm 125GSM and 100% corrosion free, the profiles are multi chambered sections with wall thick of 2mm. The EPDM rubber (black colour) covered with over all the edges of frame and shutter the shutter will be provided with Espag multi power point locks and also it operates as handle.  The corners and joints should be welded and cleaned.  Radiations free pin headed plain or brown colour glass 4mm thick should be provided to the shutter and it should not allow leakage of water even at most ranging storms and should have key lockable action,\tsecurity\tprotective\thinges,\tstrong\tlocking systems and as per size for arresting noise and energy loss.\tThe connecting mechanism between sash and outer frame that enables opening of the window.  The window should be fixed to the wall with 100% packing with screws and silicon packing all round the frames. The window should be got approved from the Executive Engineer before use on work",
+    "unit": "sq.m.",
+    "rate": 7482.0
+  },
+  {
+    "code": "270",
+    "description": "UPVC Ventilator\nSpecification:\nSupplying  and  fixing  UPVC  (Un-Plasticized Polyvinyl Chloride) Louvered Ventilators of from the profile  the size of outer frame 60mm x 58mm and shutter profile size of 60 x 78mm both profiles are  reinforced  with GI/1mm 125GSM and 100% corrosion free, the profile are multi chambered sections with wall thick of  2mm. The EPDM rubber (black colour) covered with all over the edges of frame and shutter. The corners and joints should be welded and cleaned.  Radiations pin headed glass 4mm thick should be provided in the louvers. The window should be fixed to the wall with 100% packing with screws and silicon packing all round the frames.\tThe ventilator should be got approved from the Executive Engineer before use on work",
+    "unit": "sq.m.",
+    "rate": 8106.0
+  },
+  {
+    "code": "29d",
+    "description": "Fine polished steel grey granite slab 1200mm x 600mm, 16mm to 18mm thick",
+    "unit": "Sqm.",
+    "rate": 1512.0
+  },
+  {
+    "code": "30",
+    "description": "Flammed steel grey granite slab 1200mm x 600mm, 16mm to 18mm thick",
+    "unit": "Sqm.",
+    "rate": 1832.0
+  },
+  {
+    "code": "276",
+    "description": "Supplying and Installing Metal False Ceiling using Fire Rretardant Galvanized Steel Sheet Plain lay in tile size 600mm x 600mm, 0.5mm thick, powder coated onexternal surface and shall have flange on all four sides to rest on the exposed grids. The system to give 600mm x 600mm centre to centre 'T'. The 'T' shall be not be dipped GI Tee Section 3600mm long main Tee. 24mm wide and cross Tee panels are formed by running main runner of 'T' section of size 30mm x 24mm powder coated at bottom at intervals with powder coating at bottom. Necessary provision of inter locking of 'T' section are made at required intervals not exceeding 1200mm. The main runners are suspended from the ceiling by means of 4mm dia. GI rods fixed to the ceiling using anchor fasteners of 50mm x 8mm size with nylon inset and hooked to the main rubbers using clips. The last hangers at end of each rubber should not be greater than 600mm from the adjacent wall. The last panel shall be placed at the side wall using edge profile 'L' Angle of size 20mm x 20mm and fixed to the side wall the false ceiling should be fixed of same level and should present a neat look",
+    "unit": "Sqm.",
+    "rate": 3151.0
+  },
+  {
+    "code": "292",
+    "description": "Providing and fixing of 1.2mm thick Lead Lining Door for X-Ray Rooms, Scanning Rooms with Mild Steel Door Frames 105mm x 57mm X 18 G and 12 G x 50mm Shutter made of GI with PWG finish and honey wool insulations with SS 101mm x 75mm x 3mm SS 304 Ball Bearings Butt Hinges, Mortice Sash Lock ML 100A,\n50mm BS, 85mm centre, CL 207 : Key & Knob 70mm, 5 Pin Cylinder with Handle SS Finish (Dorma Make), Heavy Duty Door Closer, Frames fixed wih walls using Mortice Sash Lock ML 100A, 50mm BS, 85mm centre\nCL207: Key & Knob 70mm, 5 Pin Cylinder with Handle SS Finish (Dorma Make) all neccesary accessories and fittings as per the required and as per the approval for the Department Officer\nSqm. 13000.00",
+    "unit": "Sqm.",
+    "rate": 14059.0
+  },
+  {
+    "code": "293",
+    "description": "Post Tensioning Work:\nDesign and execution of post tensioning work, including decoiling, the strands, cutting to the required lengths, supplying, laying of HT strands sheathing (GI corrugated ducts 0.3mm thick) jointing with couplers and inserting the strands, profiling, fixing liveend anchorages, including supply of stressing anchorages, suitable for 5-5 & 5-4 tendons, grout vents, making dead end anchorages, including flowering the strands, fixing tendon support bars, supervising the fixing of antibursting reinforcement, stressing the cables, end trimming, grouting the cables, with cement slurry, mixed with admixtures with required tools, plants, and machineries, and consumables etc. (Shuttering, concreting & reinforcement steel shall be paid under respective items) at all heights including all leads, lifts, coordination, with the post- tensioning agency, preparation of drawings, obtaining approval from the Employer / Architect etc. Rate to include providing water, power, cement and admixture for grouting,packing of sheathing and anchorages blockings, filling of recess pockets after stressing using grouts (cement slurry mixed with approved admixtures) including providing access to post tensioning at all heights including all leads, lifts etc., all complete and as approved and as directed by the Employer Architect but excluding shuttering, concreting & reinforcement steel which shall be payable under respective\nitems separately.",
+    "unit": "Sqm.",
+    "rate": 199775.0
+  },
+  {
+    "code": "294",
+    "description": "Supplying, fabricating and fixing in position factory made Stainless Steel Flush Door Shutter 35mm thick using SS 304 Grade 1.6 mm thick, Stainless Sheets on both sides (Equivalent to IS 6911-04 Cr. 19, Ni 9) minimum 8-8.5% nickel and 18% chromium sourced from original stainless steel manufacturer with view panel size 30mm x 45mm made up of 6mm thick clear toughened glass fitted with double side adhesive tape and finished with dowconing silicon sealant, floor pring for each shutter, consealed tower bolt, suitable stainless steel locking arrangement and other necessary furniture fittings of approved quality. The vertical styles and other frame members and cross stiffeners shall be of same quality stainless steel box section of suitable size and thickness with proper core material as prescribed by the Departmental Officers",
+    "unit": "Sqm.",
+    "rate": 37743.0
+  },
+  {
+    "code": "20",
+    "description": "Tactile Paver Type of New Tek BT Yellow Colour Ceramic Tiles of size 305 X 305 X 15mm for Vision Impairment Person.",
+    "unit": "Sqm.",
+    "rate": 2040.0
+  },
+  {
+    "code": "150",
+    "description": "Painting the wall with Texture Finish Paint including labour charges",
+    "unit": "Sqm.",
+    "rate": 412.0
+  },
+  {
+    "code": "153",
+    "description": "300mm dia RCC Hume Pipe",
+    "unit": "RM",
+    "rate": 2250.0
+  },
+  {
+    "code": "258",
+    "description": "Pre-painted Galvanized Iron Windows (Air Tight Model) with Grill and Glass:\nProviding and fixing Ajanta Cave Model Window fabricated from roll formed sections made of galvanized steel colour coated / powder coated (Base steel as per IS 513 'D' quality, galvanized as per IS 277 with zinc of 120 grams / sqm.) with total coated thickness of 0.60mm.\nPaint specification:  Coated sections should be with primer coat of epoxy primer of 5-7 microns thick finish paintd with a polyester paint of 12-16 microns thick and back coated with alkyd backer of 5-7 microns.\nDimensions of sections:  Sections for shutter should be of 46 x 46mm and external frame should be of 46 x 52mm.  Section for glass beading should be of 18 x 25mm and centre mullion should be of 46 x 70mm.\nFixing details: The frame and shutter sections should be cut to length and mitre joined with corner bracket made of CRCA electro plated. Mullion section should be joined with frame / mullion using nylon mullion cap. Ethyl Propylene Diamine Monomer (EPDM) Gasket should be used all around glass in shutter between frame and glazed shutter and both sides of fixed glass.....\nAccessories: Handle made of high grade aluminium powder coated and with nylon receiver. Gaskets made of Ethyl Propylene Diamine Monomer (EPDM). Corner brackets made of CRCA with zinc phosphating. Mullion caps made of glass filled nylon.\nGlass: Glass shutter and fixing glass portion should be provided with a glass of 5mm plain float glass.\nGrill: Windows should be provided with grill made of 10mm square MS bars welded to 12mm x 5mm flat at 4\" intervals. Total grill unit should be power coated and fixed to window frame with screws.\nThe above frame should be fixed to brick / concrete masonry by using nylon self-expanding caps and driving MS electro plated 80mm long screws into the caps through frames.",
+    "unit": "Sqm.",
+    "rate": 5508.0
+  },
+  {
+    "code": "259",
+    "description": "Pre-painted Galvanized Iron Windows (Semi Air Tight Model) with Grill and Glass:\nProviding and fixing Eco 3000 Series Window fabricated from roll formed sections made of galvanized steel colour coated / powder coated (Base steel as per IS 513 'D' quality, galvanized as per IS 277 with zinc of 120 grams / sqm.) with total coated thickness of 0.58mm.\nPaint Specification: Coated sections should be with primer coat of epoxy primer of 5-7 microns thick finish painted with a polyester paint of 12-16 microns thick and back coated with alkyd backer of 5-7 microns.\nDimensions of sections: Sections for frame should be of 48 x 50mm, section for glazed shutter frame should be 47 x 20mm and section for fixed glass bead should be of 12 x 12mm.\nFixing details: The frame and shutter frame sections should be cut to length and mitre joined with polypropylene corner bracket. Mullion section should be joined with frame / mullion using nylon mullion cap. Ethyl Propylene Diamine Monomer (EPDM) Gasket should be used all around glass in shutter..........\nAccessories: Each glazed shutter should be provided with SS pivot hinges-1 set, Polypropylene handle-1 No. with receiver and aluminium peg stay powder coated-1 No.\nGlass: Glass shutter and fixing glass portion should be provided with a glass of 4mm Pinhead Glass.\nGrill: Windows should be provided with grill made of 10mm square MS bars welded to 12mm x 5mm flat at 4\" intervals. Total grill unit should be power coated and fixed to window frame with screws.\nWindow Frame should be fixed to brick masonry / concrete masonry by using Nylon self-expanding caps and driving MS electroplated 80mm long screws into the caps through frames.",
+    "unit": "Sqm.",
+    "rate": 5151.0
+  },
+  {
+    "code": "260",
+    "description": "Pre-Painted Galvanized Iron Windows with Glass, Grill & Fly Mesh:\nProviding and fixing Windows from roll formed sections made of galvanized steel powder coated (Base steel as per IS 513 'D' quality, galvanized as per IS 277 with zinc of 120 grams / sqm.) with total coated thickness of 0.58mm.\nPaint Specification: Coated sections should be with primer coat of epoxy primer of 5-7 microns thick, finish painted with a polyester paint of 12-16 microns thick and back coated with alkyd backer of 5-7 microns.\nDimensions of sections: Section for frame should be of 72mm x 55mm, section for mullion should be of 72mm x 50mm, section for shutter frame should be of 47mm x 20mm, section of fixed glass bead should be of 12mm x 12mm and section for fly mesh shutter frame should be of 40mm x 20mm.\nFixing details: Section for frame, glazed shutters and mesh shutters should be cut to length and mitre joined with polypropylene corner brackets, mullion section should be joined with frame / mullion using mullion cap... Ethyl Propylene Diamine Monomer (EPDM) Gasket should be used all around glass in shutter and fixed glass. Spoon profile should be used around Fly mesh to fix mesh in mesh shutter.\nAccessories: Each glazed shutter and mesh shutter should be Provided with SS pivot hinges - 1set, Polypropylene handle - 1 No. with receiver and aluminium powder coated peg stay - 1 No. for glazed \nGlass: Glass shutter and fixed glass portion should be provided with a glass of 4mm pinhead glass.\nMesh: Mesh shutter should be provided with grill made of 10mm square MS bars welded to 5mm x 12mm flat at 4\" intervals. Total grill unit should be powder coated and fixed to window frame with screws.\nWindow frame should be fixed to brick / concrete masonry by using nylon self-expanding caps and driving MS electro plated 80mm long screws into the caps through frames.",
+    "unit": "Sqm.",
+    "rate": 6790.0
+  },
+  {
+    "code": "261",
+    "description": "Pre-Painted Galvanized Iron Two Track Sliding Window: Providing and fixing pre-painted two track, two panel sliding sytem fabricated from roll formed sections made of galvanized steel powder coated (Base steel as per IS 513 'D' quality, galvanized as per IS 277 with zinc of 120 grams / sqm.) with total coated thickness of 0.58mm.\nPaint specification: Coated sections should be with primer coat of epoxy primer of 5-7 microns thick, finish painted with a polyester paint of 12.16 microns thick and back coated with alkyd backer of 5-7 microns.\nDimensions of sections: Section for frame two track should be of 59mm x 44mm, section for shutter should be of 35mm x 49mm for window, section for euro groove should be of 25mm x 24mm and for lap strip should be 30mm x 41mm.\nFixing details: The frame and shutter sections should be cut to length, joined with corner brackets made of glass filled nylon. Ethyl Propylene Diamine Monomer (EPDM) Gasket should be used all around glass.\nAccessories: Corner brackets made of glass filled nylon gasket made of Ethyl Propylene Diamine Monomer (EPDM). Locking system should be of single pin locking for windows. Single wheel rollers for windows should be Provided.",
+    "unit": "Sqm.",
+    "rate": 4940.0
+  },
+  {
+    "code": "262",
+    "description": "Pre-Painted Galvanized Iron Three Track Sliding Windows: Providing and fixing pre-painted three track, three panel sliding system fabricated from roll formed sections made of galvanized steel colour coated (Base steel as per IS 513 'D' quality, galvanized as per IS 277 with zinc of 120 grams / sqm.) with total coated thickness of 0.58mm.\nPaint specification: Coated sections should be with primer coat of epoxy primer of 5-7 microns thick, finish painted with a polyester paint of 12-16 microns thick and back coated with alkyd backer of 5-7 microns.\nDimensions of sections: Section for outer frame three track should be of 92mm x 44mm, section for shutter should be of 35mm x49mm for window, section for euro groove should be of 25mm x 24mm and for lap strip should be 30mm x 41mm. \nFixing details: The frame and shutter sections should be cut to length, joined with corner brackets made of glass filled nylon. Ethyl Propylene Diamine Monomer (EPDM) Gasket should be used all around glass.\nAccessories: Corner brackets made of glass filled nylon. Gasket made of Ethyl Propylene Diamine Monomer (EPDM).  Locking system should be of single pin locking for windows. Single wheel rollers for windows should be provided.",
+    "unit": "Sqm.",
+    "rate": 5460.0
+  },
+  {
+    "code": "263",
+    "description": "Pre-Painted Galvanized Iron Fixed Louvered Ventilators with Glass and Grill:\nProviding and fixing louvered ventilator fabricated from roll formed sections made of galvanized steel colour coated / powder coated (Base steel as per IS 513 'D' quality, galvanized as per IS 277 with zinc of 120 grams / sqm.) with total coated thickness of 0.58mm.\nPaint Specification: Coated sections should be with primer coat of epoxy primer of 5-7 microns thick, finish painted with a polyester paint of 12-16 microns thick and back coated with alkyd backer of 5-7 microns.\nDimensions of sections: The section for external frame should be of 57mm x 33mm.\nFixing details: The section should be cut to length, joined with profile to profile component.\nAccessories: Glass holding flanges made of glass filled nylon.\nGlass: Louvers should be provided with 4mm pinhead glass.\nGrill: Ventilator should be provided with grill made of 10mm Square MS bars to 12mm x 5mm flat at 4\" intervals. Total grill unit should be powder coated and fixed to ventilator frame with screws.\nThe above frames should be fixed to brick / concrete masonry walls and floor by means of self-expanding screws.",
+    "unit": "Sqm.",
+    "rate": 4940.0
+  },
+  {
+    "code": "264",
+    "description": "Pre-Painted Galvanized Iron Door Frame:\nProviding and fixing door frames from sections made of galvanized steel powder coated (Base steel as per IS 513 'D' quality, galvanized as per IS 217 with zinc of 120 grams / sqm.). The factory made section should be with a powder coating of pure polyester powder of 50-60 microns thick with total coated thickness of 1.25mm. Size of door frame section should be of 105 x 60mm with a rebate of 37mm to accommodate 35mm thick door shutter. The frame section should have groove to insert gasket. 2 tie rods of 10mm tor steel to be provided at bottom. Provision for aldrop, mortise lock to be made in the section as section should be cut to length, and joined by way of welding.\nNote: 1.25mm thick (Total coated thickness tolerance as per IS 513)",
+    "unit": "Rm",
+    "rate": 595.0
+  },
+  {
+    "code": "265",
+    "description": "Pre-Painted Galvanized Iron windows (Air Tight Model) with Acrylic sheet & Grill:\nProviding and fixing Ajanta Cave Model window fabricated from roll formed sections made of galvanized steel colour coated / powder coated (Base steel as per IS 513 'D' quality, galvanized as per IS 277 with zinc of 120 grams / sqm.) with total coated thickness of 0.6mm.\nPaint specification: Coated sections should be with primer coat of epoxy primer of 5-7 thick, finish painted with a polyester paint of 12-16 microns thick and back coated with alkyd backer of 5-7 microns.\nDimensions of sections: Sections for shutter should be of 46 x 46mm and external frame shoule be of 46 x 52mm. Section for glass beading should be of 18 x 25mm and centre mullion should be 46 x 70mm.\nFixing details: The frame and shutter sections shoule be cut to length and mitre joined with corner bracket made of CRCA electro plated. Mullion section should be joined with frame / mullion using nylon mullion cap. Ethyl Propylene Diamine Monomer (EPDM) Gasket should be used all around glass in shutter, between frame and glazed shutter and both sides of fixed glass.....",
+    "unit": "Sqm.",
+    "rate": 5870.0
+  },
+  {
+    "code": "266",
+    "description": "Structural Glazing:\nProviding and fixing structural glazing fabricated from roll formed sections made of galvanized steel colour coated (Base steel as per IS 513 of 'D' quality, galvanized as per IS 277 with zinc of 120 grams / sqm.) with total coated thickness of 0.72mm. The glass holding section made of 304 grade SS of 0.6mm thick. Galvanized steel sections are to be used as stiffeners inside the colour coated steel / powder coated sections as per the design requirement. Design calculations are made to suit wind pressures as given in IS 875.\nPaint Specifications: Primer coat with epoxy primer of 5-7 microns thick, finish painted with a polyester paint of 12-16 microns thick and back coated with alkyd backer of 5-7 microns or powder coated with pure polyester powder upto 50-60 microns thick.\nDimensions: The section should be of 37 x 53mm for frame vertical, 37 x 53mm for frame horizontal section and section for reinforcement should be of 31 x 55mm. glass holding section should be of 37 x 37mm for top and bottom grids in between should be of 37 x 18mm.........",
+    "unit": "Sqm.",
+    "rate": 5870.0
+  },
+  {
+    "code": "267",
+    "description": "Pre-painted Galvanized Iron Fixed Louvered Ventilators with Glass, Mesh and Grill:\nProviding and fixing louvered ventilator fabricated from roll formed sections made of galvanized steel colour coated / powder coated (Base steel as per IS 513 of 'D' quality, Galvanized as per IS 277 with zinc of 120 grams / sqm.) with total coated thickness of 0.58mm.\nPaint specification: Coated sections should be with primer coat of epoxy primer of 5-7 microns thick, finish painted with a polyester paint of 12-16 microns thick and black coated with alkyd backer of 5-7 microns.\nDimensions of section: The section for external frame should be of 57 x 33mm.\nFixing details: The section should be cut to length and joined with profile to profile component.\nAccessories: Glass holding flanges made of glass filled nylon. \nGlass: Louvers should be provided with 4 mm thick pinhead glass.\nMesh: Mesh should be provided with a SS 32 gauge fly mesh of 304 grades with 144 holes per squre Inch.",
+    "unit": "Sqm.",
+    "rate": 5250.0
+  },
+  {
+    "code": "268",
+    "description": "Providing UPVC (Un-Plasticized Polyvinyl Chloride) Door: Providing and fixing casement doors fabricated from un-plasticized polyvinyl chloride (uPVC) sections. \nProfiles: The profiles should be three chamber system which provides high insulation properties with outer frame 60mm x 55mm with an outer wall thickness of 2.4mm. The window unit should be designed with all corner joints mitred and fusion welded. Windows should be steel reinforced with 25 x 24 x 25mm steel reinforcement with a thickness of 1mm to have dimensional stability. The sash should be of 60 x 102mm. The mullion should be of 60 x 74mm. The profiles should have co-extruded seals.\nHardware: All the hardware like friction stays, handles should be screwed with self tapping screws. The handles, locks should be designed so that they cannot be released from outside.\nGlazing: The window system should be glazed with 5mm plain float glass / 6mm bison lam.",
+    "unit": "Sqm.",
+    "rate": 8313.0
+  },
+  {
+    "code": "301",
+    "description": "Gas Outlet Points: (Self sealing type - Single / DIN outlet pipe) with 'S' type bracket made up of copper and the out let of non-interchangeable for other gas. The outlet points are brazed with brass bracket with self sealing valve (Stainless Steel) with all accessories and complete set and are covered by plastic cover duly colour coated as per specific gas and button cover etc., complete as directed by the Departmental Officers and as per IS Code 12827/1989 & ISO 7396/1987 Specification.",
+    "unit": "Each",
+    "rate": 1394.0
+  },
+  {
+    "code": "312",
+    "description": "Supply, installation , testing and commissioning of Compressed Air System of Reciprocating Oil Free Air Compressor belt driven type 10HP air compressor with following provisions.\nAs per IS 12827 /1989 & ISO 7396/1987 Specification.\na) 10HP Air Compressor - 1 Nos.\nb) Electric Motor 10 HP - 1 Nos.\nc) Dol Starter - L&T - 10HP - 1 No.\nd) Base Frame Kit (for Motor and Compressor)-1set.\ne) Pressure Switch - 1 No.\nf) Pressure Gauge - 1 No.\ng) NRV and Pilot Fittings - 1No.\nh) Delivery Tube - 1 No.\ni) Foundation Bolts & Anchor Fasteners - 1 Lot\nj) Belt Guard - 1 No.\nk) Refrigerator Type Air Driyer-40cfm, capacity - 1 No.\nl) Drain Ball Valve - 1No.\nm) Air Outlet Ball valve - 1 No. \nVaccum Room & Air Compressor Room Inside Accessories.Non-Return Valves, Air Pressure Switch, Pressure Gauge, Isolation Valves, Air Filters etc., \nInter connecting piping: Mild Steel Pipe of 2\" with fittings.",
+    "unit": "Each",
+    "rate": 505900.0
+  },
+  {
+    "code": "316",
+    "description": "Single Arm Pendent Mounted on Ceiling Height as directed by the Departmental Officers. All items are MS Powder coated. The cost includes cost of all materials, labour charges, dismantling and re-doing masonry to original condtion, painting of masonry works taxes including tranports, risk allowance, scaffolidng etc.,  complete and as per IS Code 12827 / 1989 & ISO 7396/1987 Specification",
+    "unit": "Each",
+    "rate": 173140.0
+  },
+  {
+    "code": "325",
+    "description": "Supply, erection, testing and commissioning of cast iron body and gun metal or stainless steel Internal Not Return Valve of size of 80mm dia to control one way flow of water to be installed pump room at delivery line and near overhead tank at terrace level near to jockey pump and motor including necessary MS flange of table 'E' gaskets, bolts & nuts etc., as per IS 5312 including conveyance, all incidental charges, necessary scaffolding and re-doing the dismantled portions to its original condition wherever found necessary etc., complete as per standard specification and as directed by the Departmental Officers.",
+    "unit": "Each",
+    "rate": 12248.0
+  },
+  {
+    "code": "335",
+    "description": "Supply and erection of Double Leaves Fire Rated Door with Frame having the dimension of 1800mm x 700mm with following specifications.\nA.Door Frame 1.6mm: Galvanized 120 GSM branded make JSW\nb.Door leaf 1mm: Galvanized 120 GSM branded make JSW\nc.Shutter Thickness: 46mm\nd.Honeycomb: In-fill\ne.Glue Macroplast UR-7221\nf.Door Hinges: 4\" x 3\" x 3mm, Double Ball: Make Assa Abloy Yale Ball bearing Butt Hinges Grade SS304 - Finish SS\ng.Door Closer with Standard Arm Finish:Silver\nh.Lock Set: Dead Lock with both side key\ni.Door Orientation: To be confirmed by client\nj. Mounting of door: Brick wall mounted\nk. Powder Coating : Powder coated in standard RAL paint colour of PO Red (60 to 90) Microns\nl.Single Point Panic Bar (2 Horizontal): Make Assa Abloy Yale or Equivalent\nm. Dead Lock with both side key: Make Assa Abloy Yale or Equivalent\nn.Vision Panel 200 x 300mm 2 Hrs. Fire Glass Schott Pyran with Frame\n0.Rated Glass Schott Pyran with Frame\np.Anchor Bolt with Endcaps\nThe above assembly mounted on concrete or brick wall including the cost of cutting, chipping, concrete packing, plastering, scaffolding all other conveyance as per standard methods and as directed by the Departmental Officers.",
+    "unit": "Each",
+    "rate": 84170.0
+  },
+  {
+    "code": "341",
+    "description": "Supply, installation, testing and commissioning of Diesel Engine Driven Main Fire Pump suitable for automatic operation and consisting of following and complete in all respects as required.\nA. End suction, top discharge centrifugal pump or cast iron body & bronze impeller with stainless steel shaft, mechanical seal to ensure a minimum pressure of 3.5kg/ sq.cm at highest and farthest outlet as specified flow of 2280 LPM at 70m head conforming to IS 1520.\nb. 68 BHP, 1500 RPM water cooled with radiator, diesel engine conforming to relevant BS & IS standard complete. Auto starting mechanism, 12 volts/24 volts electric starting equipment like self motor, dyanamo, solenoid switches etc., \nc. 110 litres capacity diesel tank mounted over stand fabricated using 25mm x 25mm x 6mm size MS angle providing with level indicator, inlet port, outlet port, drain port and diesel return line port and fuel pre-filter, after filter etc (Make: Kirloskar / Equivalent)\nd. Exhaust system having flexible metallic mufier, 100mm dia MS heavy pipe extended upto 1m, outside pump house duly insulated with 50mm thick glass wool with 1mm thick aluminium sheet cladding, residential silencer with necessary MS support arrangements from wall or ceiling as per site condition .....\ne. Dash board consisting the instruments like temperature gauge, galvano type DC Ammeter, lubricant oil pressure gauge, ignition switch, emergency stop and all other protection equipment as per specification, stop selenied for auto stop in the event of fault with audio indications, painted with post office red colour etc., as directed.\nf. 12V/ 24 V storage battery, maintenance free tape, 180 AH rating, MS fabricated common base plate, coupling guard, foundation bolts etc., as directed. \ng. Positioning the diesel engine driven fire pump over cement concrete foundation using suitable size anti-vibration mounting arrangement.\nAll works carried out as per standard methods and as instructed by the manufacturer and as directed by the Departmental Officers. (Make: Kirloskar / Equivalent)",
+    "unit": "Each",
+    "rate": 1264700.0
+  },
+  {
+    "code": "349",
+    "description": "Supply and fixing of Fire fighting application oblique type stainless steel Hydrant Valve of size 63mm dia with oblique type instantaneous coupling wht rotating wheel to open and close the valve including MS flange of table 'E' bolts & nuts with washer as per IS 5290 at ring main around the building and wet riser inside the building including conveyance, all incidental charges, necessary scaffolding and re-doing the dismantled portions to its original condition wherever found necessary etc complete as per standard specification and  as directed by the Departmental Officers. Make: OMEX / KARTAR / LIFE GUARD / SAFE GUARD / EQUIVALENT.",
+    "unit": "Each",
+    "rate": 11596.0
+  },
+  {
+    "code": "351",
+    "description": "Supply, and fixing in position of Fire fighting Application Hose of 63mm dia of 15 metres length binded by coppper wire with 63mm dia stainless steel male and female instantaneous fire fighting special coupling as per IS 901 as directed by the Departmental Officers. Near every hydrant points including conveyance, all incidental charges, necessary scaffolding and re-doing the dismantled portions to its original condition whererver found necessary etc complete as per standard specification and  as directed by the Departmental Officers. Make: OMEX / KARTAR / LIFE GUARD / SAFE GUARD / EQUIVALENT.",
+    "unit": "Each",
+    "rate": 10345.0
+  },
+  {
+    "code": "352",
+    "description": "Supply, and fixing in position of Fire fighting Application  63mm dia stainless steel short length Branch Pipe with hexagonal type spray nozzie of 15mm (or) 20mm jet bore. Near every hydrant points including conveyance, all incidental charges, necessary scaffolding and re-doing the dismantled portions to its original condition whererver found necessary etc complete as per standard specification and  as directed by the Departmental Officers. Make: OMEX / KARTAR / LIFE GUARD / SAFE GUARD / EQUIVALENT.",
+    "unit": "Each",
+    "rate": 3825.0
+  },
+  {
+    "code": "365",
+    "description": "Earthing arrangements with GI Earth Plate including charcoal and salt with necessary excavation in all soils and to full depth as may be required and masonry work, re-filling the sides of foundation with excavated earth as per the standard specifcation and as directed by the Departmental Officers.",
+    "unit": "Each",
+    "rate": 6999.0
+  },
+  {
+    "code": "370",
+    "description": "Supply erection testing and commissioning of Eletric Motor Driven Fire Pumpset suitable for automatic operation and consisting of following .\nA. 1 No. horizontal split casing centrifugal type fire pum capable of delivering 4550 LPM against a total head of 110 metres, so as to ensure a miniimum pressure of 3.5kg. per sq.cm at the fartherst top most hydrant / outlet with pum pcasing of cast iron to grad FG 200, IS 210-1978 and parts like impeller, shaft sleeve, bearing ring etc., of non corrosive metal either like brone, brass or gun metal and shaftof stanless steel. \nb. 1 No. suqirrel cage induction motor of 175 HO,, 415 Volt, 3 phase 50 Hz rating, conforming to IS 325-1978 with class \"F\" insulation, totally enclosed, IP 55 for enclosure fan cooled type conforming to relevant protection clause of IS 4691, synchronous speed of 2900 RPM.\nc. Common bed plate fabricated with MS channel / Cast iron type for assembling the pump and motro flexible coupling between the pump and the motor wiht coupling guard for protection - 1 No. \nd. Making cement concrete foundation suitable for the above pumpset including vibration isolation pads as necessary, foundation bolts, brackets, clamp fixtures, grouting etc., In accordance with the manufacture's design and as per standard methods and including conveying, fixing and incidiental charges, etc., complete as per standard specification and as directed by the Departmentaql Officers.",
+    "unit": "Each",
+    "rate": 962100.0
+  },
+  {
+    "code": "371",
+    "description": "Supply, installation, testing and commissioning of Diesel Engine Driven Main Fire Pump suitable for automatic operation and consisting of following and complete in all respects as required.\nA. 1 No. horizontal split casing centrifugal type fire pump capable of delivering 4550 LPM against a total head of 110 metres, so as to ensure a minimum pressure of 3.5kg. per sq.cm at the fartherst top most hydrant / outlet with pump casing of cast iron to grade FG 200, IS 210-1978 and parts like impeller, shaft sleeve, bearing ring etc., on non - corrosive metal either like bronze, brass or gun metal and shaft of stainless steel.\nb. 190 HP, 1500 RPM water cooled with radiator, diesel engine conforming to relevant BS & IS standard complete.\nc.Auto starting mechanism, 12 volts / 24 volts eletric starting equipment like self motor, dynamo, solenoid switches etc.\nd. 110 litres capacity diesel tank mounted over stand fabricated using 25mm x 25mm x 6mm size MS angle providing with level indicator, inlet port, outlet port, drain port and diesel return line port and fuel pre-filter, after filter etc..............",
+    "unit": "Each",
+    "rate": 1445800.0
+  },
+  {
+    "code": "372",
+    "description": "Supplyu, installation testing and commissioning of Diesel Engine Driven Main Fire Pump suitable for automatic operation and consisting of followings complete in all respects as required. \nA. 1 No. horizontal split casing centrifugal type fire pump capable of delivering 4550 LPM against a total head of 110 metres, so as to ensure a minimum pressure of 3.5kg. per sq.cm at the fartherst top most hydrant / outlet with pump casing of cast iron to grade FG 200, IS 210-1978 and parts like impeller, shaft sleeve, bearing ring etc., on non - corrosive metal either like bronze, brass or gun metal and shaft of stainless steel.\nb. 100 BHP, 1500 RPM water cooled with radiator, diesel engine conforming to relevant BS & IS standard complete.\nc.Auto starting mechanism, 12 volts / 24 volts eletric starting equipment like self motor, dynamo, solenoid switches etc.\nd. 110 litres capacity diesel tank mounted over stand fabricated using 25mm x 25mm x 6mm size MS angle providing with level indicator, inlet port, outlet port, drain port and diesel return line port and fuel pre-filter, after filter etc..............",
+    "unit": "Each",
+    "rate": 1334500.0
+  },
+  {
+    "code": "1",
+    "description": "Supplying and installation of STRIP SEAL EXPANSION JOINT system confirming to specifications for road and bridge works in the 40mm wide expansion gap provided in between decks over piers and in between deck and dirt wall over abutment with fatigue tested structural steel section at the nosing and anchorage assembly, including labour, equipment and incidental charges for fixing the joints complete in all respects, as per section 2600 of MORT & H specification (V Revision)",
+    "unit": "RM",
+    "rate": 12710.0
+  },
+  {
+    "code": "4",
+    "description": "Paver Finisher",
+    "unit": "Each",
+    "rate": 2940.0
+  },
+  {
+    "code": "6",
+    "description": "Excavation of diaphragm wall by Mechanical Grab",
+    "unit": "Day",
+    "rate": 1666.5
+  },
+  {
+    "code": "20",
+    "description": "Charges towards Installation of Concrete batching plant of all capacity with necessary foundation arrangements, accessories,  labour  cost,transportation  charges  etc  at site.  (Note:  This  item  shall  be  operated  if  the  total quantity of RCC exceeds 3000 m3 and this item shall be incorporated in the Detailed Estimate at not exceeding\n1 No for an agreement)",
+    "unit": "Number/Job",
+    "rate": 1500000.0
+  },
+  {
+    "code": "170",
+    "description": "UPVC Adhesive",
+    "unit": "100Gram",
+    "rate": 84.8
+  },
+  {
+    "code": "313",
+    "description": "Supply, Installation, testing and commissioning of Compressed Air System of Reciprocating Oil Free Air Compressor Belt Driven Type 15 HP Air Compressor with following provisions.\nAs per IS 12827/1987 & ISO 7396 / 1987 Specification\nCompressor package consists of following \na) 15 HP Air Compressor - 1 No.\nb) Electric Motor - 10 HP - 1 No.\nc) Dol Starter - L&T - 10HP - 1 No.\nd) Base Frame Kit (for Motor and Compressor-1set\ne) Pressure Swith - 1 No.\nf) Pressure Gauge - 1 No.\ng) NRV and Pilot Fittings - 1 No.\nh) Delivery Tube - 1 No.\ni) Foundation Bolts & Anchot Fasteners - 1 Lot\nj) Belt Guard - 1 No.\nk) Refrigerator Type Air Dryer -60cfm, capacity-1No.\nl) Drain Ball Valve - 1 No.\nm)Air Outlet Ball Valve - 1 No.\nVacuum Room & Air Compressor Room Inside \nAccessories:\nNon-Return Valves, Air pressure Switch, Pressure Gauge, Isolation Valves, Air Filters Etc., \nInter connecting piping: Mild Steel Pipe of 2\" with fittings.",
+    "unit": "Each",
+    "rate": 824200.0
+  },
+  {
+    "code": "373",
+    "description": "Supply, Installation, testing and commissioning of Diesel Engine Driven Main Fire Pump suitable for automatic operation and consisting of followings complete in all respects as required.\na.1No. Horizontal split casing centrifugal type fire pump cable of delivering 2850 LPM against a total head of 70 metres, so as to ensure a minimum pressure of 3.5 kg per sq.cm at the farthest top most hydrant /outlet with pump casing of cast iron to grade FG 200, IS 210-1978 and parts like impeller, shaft sleeve, bearing ring, etc., of non-corrosive metal either like bronze, brass or gun metal and saft of stainless steel.\nb.68 BHP, 1500 RPM water cooled with radiator, diesal engine conforming to relevant BS & IS standard complete.\nc.Auto starting mechanism, 12 volts /24 volts electric starting equipment llike self motor, dynamo, solenoid switches etc., \nd.110 litres capacity diesel tank mounted over stand fabricated using 25mm x 25mm x 6mm size MS angle providing with level indicator, inlet port, outlet port, drain port and diesel return line port and fuel pre filter, after filter etc.......",
+    "unit": "Each",
+    "rate": 1207500.0
+  },
+  {
+    "code": "375",
+    "description": "Supply, Installation, testing and commissioning of Diesel Engine Driven Main Fire Pump suitable for automatic operation and consisting of followings complete in all respects as required.\na.1No. Horizontal split casing centrifugal type fire pump cable of delivering 1620 LPM against a total head of 40 metres, so as to ensure a minimum pressure of 3.5 kg per sq.cm at the farthest top most hydrant /outlet with pump casing of cast iron to grade FG 200, IS 210-1978 and parts like impeller, shaft sleeve, bearing ring, etc., of non-corrosive metal either like bronze, brass or gun metal and saft of stainless steel.\nb.36 BHP, 1500 RPM water cooled with radiator, diesal engine conforming to relevant BS & IS standard complete.\nc.Auto starting mechanism, 12 volts /24 volts electric starting equipment llike self motor, dynamo, solenoid switches etc., \nd.110 litres capacity diesel tank mounted over stand fabricated using 25mm x 25mm x 6mm size MS angle providing with level indicator, inlet port, outlet port, drain port and diesel return line port and fuel pre filter, after filter etc.......",
+    "unit": "Each",
+    "rate": 947700.0
+  },
+  {
+    "code": "377",
+    "description": "Supply, Installing, testing and commissioning of Stainless Steel Corrugated Flexible Braided Pipe (Hose) for dropping sprinklers below false ceiling, Pipe shall be 16 bar pressure rating and 1500mm long, 25mm dia with union/reducer, collar, clamps, etc. It shall have UL listed and FM approved.",
+    "unit": "Each",
+    "rate": 2562.0
+  },
+  {
+    "code": "378",
+    "description": "Supply, Installing, testing and commissioning of Stainless Steel Corrugated Flexible Braided Pipe (Hose) for dropping sprinklers below false ceiling, Pipe shall be 16 bar pressure rating and 1000mm long, 25mm dia with union/reducer, collar, clamps, etc. It shall have UL listed and FM approved.",
+    "unit": "Each",
+    "rate": 1890.0
+  },
+  {
+    "code": "3",
+    "description": "Providing and Laying in position Pre-stressing Steel Strands (Low Relaxation) on hollow core bed by using mechanical pulling arrangement like Rabbit/ Bed Master including all accessories for atressing and destressing operations as per approved make conforming to IS1343 and grade FY-1860 etc., complete as per drawings and direction of Engineer-in-charge.",
+    "unit": "Kg.",
+    "rate": 159.6
+  },
+  {
+    "code": "",
+    "description": "Providing and Applying CFTRI  approved two component flexible polymer modified acrylic cementitious waterproofing coating with a mix ratio of (1 Liquid: 2 Powder), to the RCC surface like bathroom, toilet, balcony & utility area applied @ 1.7kg/m2 in 2 coats to achieve 1mm DFT, having Elongation at break >50% as per ASTM D 412, Tensile strength >1N/mm2 as per ASTM D 412, Adhesion strength: 0.80 N/mm2 as per ASTM D 4541, crack bridging upto 1mm as per ASTM C 836, Water penetration (5 bar pressure) as per BS EN 12390. The finished cost to inclued surface preparation, making coving of 50mm x 50mm at all right angles of wall Junction with Polymer Repair Mortar and lay 45 gsm glass fibre mesh over the angle fillet when the first coat in still wet, treatment of cracks completely as per specification.",
+    "unit": "sqm.",
+    "rate": 402.0
+  },
+  {
+    "code": "",
+    "description": "Providing and Applying CFTRI  approved two component flexible polymer modified acrylic cementitious waterproofing coating with a mix ratio of (5 Liquid: 7 Powder), to the RCC surface like Roof, bathroom, toilet, balcony & utility area applied @ 2.2kg/m2 in 2 coats to achieve .1.2mm DFT, having Elongation at break >120% as per ASTM D 412, Tensile strength >1N/mm2 as per ASTM D 412, Adhesion strength: 0.80 N/mm2 as per ASTM D 4541, crack bridging upto 2mm as per ASTM C 836, Water penetration (5 bar pressure) as per BS EN 12390. The finished cost to inclued surface preparation, making coving of 50mm x 50mm at all right angles of wall Junction with Polymer Repair Mortar and lay 45 gsm glass fibre mesh over the angle fillet when the first coat in still wet, treatment of cracks completely as per specification.",
+    "unit": "sqm.",
+    "rate": 555.0
+  },
+  {
+    "code": "",
+    "description": "Providing and Applying single component Polyurethane based cold applied seamless waterproofing coating to the  RCC  surface  like  Roof  &  Podium  area  applied  @\n2.4kg/m2 in 3 coats to achieve 1.5mm DFT, including a prime coat of solvent free, medium viscous, epoxy primer  @0.2L/m2  and  protection  with  120gsm  Geo- textile over the 7 days cured waterproofing membrane. The Waterproofing material shall have Solids > 85%, Tensile strength >2 Mpa as per ASTM D 412, Elongation at break >400% confirms to ASTM C 1305 for crack bridging  ability  (no  cracks  up  to  3.2mm)  Shore  A Hardness >55 as per ASTM D 2240, Adhesion to peel after  water  immersion  as  per  ASTM  C  794  at  5.2N. Resistance  to  root  penetration  as  per  UNE  CN/  TS 14416. The finished cost to include surface preparation, making coving of 50 mm X 50mm at all right angles of  wall  Junction  with  Polymer  Repair  Mortar  and  lay 60gsm Geo-textile over the angle fillet when the first coat in still wet, treatment of cracks and laying 120GSM Geo-textile as seperation/protective layer over the fully cured PU coating completely as per specification.",
+    "unit": "sqm.",
+    "rate": 1040.0
+  },
+  {
+    "code": "",
+    "description": "Newly  Constructed    Roof/Podium  with  2K  PU Waterproof coating above 2000 Sq.m\nProviding  and  Applying  two  component  Polyurethane based cold applied seamless waterproofing coating to the  RCC  surface  like  Roof  &  Podium  area  applied  @\n2.1kg/m2 in single coat using 3mm notched trowel to achieve 1.5mm DFT, including a prime coat of solvent free,  medium  viscous,  epoxy  primer  @0.2L/m2  and protection  with  120gsm  Geo-textile  over  the  7  days cured  waterproofing  membrane.  The  Waterproofing material  shall  have  Solids  >  98%,  Tensile  strength\n>6 Mpa, Elongation at break >600% as per ASTM D 412,   crack bridging ability (no cracks up to 3.2mm) confirms to ASTM C 1305, Puncture resistance >300N as per ASTM E154, Shore A Hardness >70 as per ASTM D 2240, Adhesion to peel after water immersion as per ASTM C 794 at 5.2N. Resistance to root penetration. The   finished   cost   to   include   surface   preparation, making coving of 50 mm X 50mm at all right angles of  wall  Junction  with  Polymer  Repair  Mortar  and  lay 60gsm Geo-textile over the angle fillet when the first coat in still wet, treatment of cracks and laying 120GSM Geo-textile as seperation/protective layer over the fully cured PU coating completely as per specification.",
+    "unit": "sqm.",
+    "rate": 1392.0
+  },
+  {
+    "code": "",
+    "description": "STP (inside) waterproofing with Anticorrosive &\nProtective Coating\nProviding   and   Applying      two   component   flexible polymer  modified  acrylic  cementitious  waterproofing coating with a mix ratio of (5 Liquid :7 Powder) to the RCC surface of the STP tank   applied @ 2.2kg/m2 in\n2 coats to achieve 1.2mm DFT, having Elongation  at break  >120%  as  per  ASTM  D  412,  Tensile  strength\n>1N/  mm2  as  per  ASTM  D  412,  Adhesion  strength: 0.80N/mm2 as per ASTM D 4541, crack bridging upto 2mm as per ASTM C 836. The finished cost to include surface preparation, making coving of 50 mm X 50mm at all right angles of wall Junction with Polymer Repair Mortar and lay 45 gsm glass fibre mesh over the angle fillet when the first coat in still wet, treatment of cracks completely as per specification. Followed by applying 15  mm  thick  dimensionally  stable  fibrous  reinforced cementitious structural grade dual shrinkage Polymer Mortar  on  as  protective  plastering  @  29kg/m2.  The material having Compressive strength of 38 MPa at 28 days as per EN 12190, Adhesive Bond Test, >1.5 Mpa as per EN 1542, followed by Water curing by sprinkling water  for  3  times  a  day  for  5-  7  days.  followed  by applying two component coal tar epoxy-based coating on inside surface of Sewage & Effluent treatment tank @  0.30  kg/m2  in  2  coats  to  achieve  a  DFT  of  200 microns when fully cured. Ensure that this coating is applied over the protective plaster. The material shall have Scratch resistance, for 7kg load as per ASTM : D 7027 - 05, Chemical resistance, immersion in dilute acid alkali & salt solutions – 7 days confirms to ASTM : C 868, Salt Spray resistance confirms to ASTM : B 117.",
+    "unit": "sqm.",
+    "rate": 1603.0
+  },
+  {
+    "code": "",
+    "description": "UGT/OHT   (inside)   waterproofing   with   Anti-\nmicrobial Coating Waterproofing:  Providing and Applying CFTRI approved two   component   flexible   polymer   modified   acrylic cementitious waterproofing coating with a mix ratio of (5 Liquid :7 Powder) to the RCC surface of the UGT/ OHT tank   applied @ 2.2kg/m2 in 2 coats to achieve 1.2mm  DFT,  having  Elongation  at  break  >120%  as per ASTM D 412, Tensile strength >1N/ mm2 as per ASTM  D  412,  Adhesion  strength:  0.80N/mm2  as  per ASTM D 4541, crack bridging upto 2mm as per ASTM C 836. The finished cost to include surface preparation, making coving of 50 mm X 50mm at all right angles of wall Junction with Polymer Repair Mortar and lay 45 gsm  glass  fibre  mesh  over  the  angle  fillet  when  the first coat in still  wet, treatment of cracks completely as per specification. Followed by applying 15 mm thick dimensionally  stable  fibrous  reinforced  cementitious structural grade dual shrinkage Polymer Mortar on as protective plastering @ 29kg/m2. The material having Compressive  strength  of  38  MPa  at  28  days  as  per EN 12190, Adhesive Bond Test, >1.5 Mpa as per EN 1542, followed by Water curing by sprinkling water for 3 times a day for 5- 7 days. Followed by applying  two component, water-based food grade epoxy resin coating on  inside  surface  of  Potable  water  tank  having  anti- algae, antifungal, Non-toxic, hygiene cum damp-proof coating Certified by CFTRI as per 21 CFR 175 – 300 of US – FDA, having mixing Ratio (Base: Hardener: Water) – 1:1:1 to be applied @ 0.35 Kg/m2 in 2 coats. Ensure that this coating is applied over the protective plaster. The Waterproofing material shall have Specific Gravity: 1.2, Water vapor permeance: 244.48 g/m2/24 hrs, as per IS 7809/Pt 2/1977, Adhesion strength: 2 N/mm2 as per ASTM D 4541: 02. The finished cost to include surface preparation completely as per specification",
+    "unit": "sqm.",
+    "rate": 1584.0
+  },
+  {
+    "code": "",
+    "description": "Acrylic anti-carbonation coating for New Concrete (Bridges & Flyover)\nProviding and Applying Acrylic anti-carbonation coating on concrete surface, which is single component, cold applied,  water  based  acrylic  polymer  and  Specially formulated  to  Protect  RCC  substrate  that  is  directly exposed  to  atmospheric  conditions  like  UV  radiation, heavy  rain,  industrial  pollution  &  carbonation.  Apply without any dilution @ 0.25L/m2 in 2 coats to achieve DFT of 225 microns, The coating shall have Confirms in  accordance  with  IRC  SP:80-2008,  Chloride  Ion penetration – Concrete Guard (Coulombs) 575 as per ASTM C 1202 : 2019, SRI value of 104 as per ASTM E 1980 : 19 and Crack bridging ability up to 2mm, including priming the surface with 1 coat diluted with water in the ratio 1:1 spreading @ 0.125 L/m2 as self-priming coat. The finished cost to include surface preparation, treatment of cracks completely as per specification as per the direction of the Engineer In charge.",
+    "unit": "sqm.",
+    "rate": 359.5
+  },
+  {
+    "code": "",
+    "description": "Treating Severe Dampness & Rising dampness in Walls\nProviding and Applying two component flexible polymer modified  acrylic  cementitious  waterproofing  coating with  a  mix  ratio  of  (5  Liquid  :7  Powder)  to  the  RCC surface  or  walls  applied  @  2.2kg/m2  in  2  coats  to achieve 1.2mm DFT, having Elongation at break >120% as per ASTM D 412, Tensile strength >1N/ mm2 as per ASTM  D  412,  Adhesion  strength:  0.80N/mm2  as  per ASTM D 4541, crack bridging upto 2mm as per ASTM C 836. The finished cost to include surface preparation & treatment of cracks completely as per specification. Followed by applying 15 mm thick dimensionally stable fibrous  reinforced  cementitious  structural  grade  dual shrinkage Polymer Repair Mortar on internal wall damp patches @ 29kg/m2. The material having Compressive strength of 38 MPa at 28 days as per EN 12190, Adhesive Bond Test, >1.5 Mpa as per EN 1542, followed by Water curing by sprinkling water for 3 times a day for 5- 7 days. Ensure that removing internal wall plaster up to the brick level. Extend up to minimum 2 feet in wide in excess to the damp patches. clean the effected surface followed by waterproof coating should be applied across the entire surface and apply a coat of spatter dash bond coat over cured coating. The dashing shall consist of (1-part SBR : 1 Part cement: 2 part wash sand) mixed to thick slurry and kept well stirred prior to applying the Polymer Repair Mortar. The finished cost to include surface preparation completely as per specification.",
+    "unit": "sqm.",
+    "rate": 1702.0
+  },
+  {
+    "code": "",
+    "description": "Labour charges for Drilling / Boring towards provide under reamed cast in situ pile of 250mm dia to a depth of 0m to 4.50m depth from the Existing Ground level with single bulb including cost of machinery, labour charges and other materials required etc., complete complying with the standard specification and as directed by the departmental officers. (Concrete and Steel reinforcement shall be measured and paid seperately)",
+    "unit": "Rm",
+    "rate": 650.0
+  },
+  {
+    "code": "",
+    "description": "Labour charges for Drilling / Boring towards provide under reamed cast in situ pile of 300mm dia to a depth of 0m to 4.50m depth from the Existing Ground level with single bulb including cost of machinery, labour charges and other materials required etc., complete complying with the standard specification and as directed by the departmental officers. (Concrete and Steel reinforcement shall be measured and paid seperately)",
+    "unit": "Rm",
+    "rate": 750.0
+  },
+  {
+    "code": "",
+    "description": "Labour charges for Drilling / Boring towards provide under reamed cast in situ pile of 450mm dia to a depth of 0m to 4.50m depth from the Existing Ground level with single bulb including cost of machinery, labour charges and other materials required etc., complete complying with the standard specification and as directed by the departmental officers. (Concrete and Steel reinforcement shall be measured and paid seperately)",
+    "unit": "Rm",
+    "rate": 900.0
+  }
+]

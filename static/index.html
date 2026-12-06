@@ -1,0 +1,1615 @@
+<!DOCTYPE html>
+<html lang="ta">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Civil M-Book & Working Sheet App</title>
+    <link rel="manifest" href="/static/manifest.json">
+    <meta name="theme-color" content="#1e3a8a">
+    <style>
+        :root {
+            --primary: #1e3a8a;
+            --primary-light: #3b82f6;
+            --secondary: #059669;
+            --danger: #dc2626;
+            --danger-bg: #fee2e2;
+            --bg: #f8fafc;
+            --card-bg: #ffffff;
+            --border: #cbd5e1;
+            --text-main: #0f172a;
+            --text-sub: #475569;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Book Antiqua', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background: var(--bg);
+            color: var(--text-main);
+            padding-bottom: 90px;
+        }
+
+        /* Top Header */
+        header {
+            background: var(--primary);
+            color: white;
+            padding: 16px 20px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .header-content {
+            max-width: 1200px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        header h1 {
+            font-size: 1.25rem;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+        }
+
+        header p {
+            font-size: 0.85rem;
+            opacity: 0.9;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 20px auto;
+            padding: 0 16px;
+        }
+
+        /* Project Metadata Card */
+        .card {
+            background: var(--card-bg);
+            border-radius: 10px;
+            border: 1px solid var(--border);
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+        }
+
+        .meta-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 16px;
+        }
+
+        .form-group label {
+            display: block;
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: var(--text-sub);
+            margin-bottom: 6px;
+        }
+
+        .form-control {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            font-size: 0.95rem;
+            font-family: inherit;
+        }
+
+        .form-control:focus {
+            outline: none;
+            border-color: var(--primary-light);
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
+        }
+
+        /* Actions & Quick Load */
+        .toolbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 18px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            border-radius: 6px;
+            cursor: pointer;
+            border: none;
+            transition: all 0.2s;
+            font-family: inherit;
+        }
+
+        .btn-primary {
+            background: var(--primary);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #1e40af;
+        }
+
+        .btn-secondary {
+            background: #e2e8f0;
+            color: #1e293b;
+        }
+
+        .btn-secondary:hover {
+            background: #cbd5e1;
+        }
+
+        .btn-success {
+            background: var(--secondary);
+            color: white;
+        }
+
+        .btn-success:hover {
+            background: #047857;
+        }
+
+        .btn-danger {
+            background: var(--danger);
+            color: white;
+        }
+
+        .btn-sm {
+            padding: 4px 8px;
+            font-size: 0.8rem;
+        }
+
+        /* Item Container */
+        .item-card {
+            background: white;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            margin-bottom: 20px;
+            overflow: hidden;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.03);
+        }
+
+        .item-header {
+            background: #f1f5f9;
+            padding: 12px 16px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 12px;
+        }
+
+        .item-title-box {
+            flex: 1;
+        }
+
+        .item-header-actions {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+
+        .item-meta-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-top: 8px;
+        }
+
+        .rate-input {
+            width: 120px;
+            padding: 7px 9px;
+            border: 1px solid var(--border);
+            border-radius: 5px;
+        }
+
+        .item-badge {
+            display: inline-block;
+            background: var(--primary);
+            color: white;
+            font-size: 0.8rem;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-weight: bold;
+            margin-bottom: 4px;
+        }
+
+        .item-spec-input {
+            width: 100%;
+            font-size: 0.9rem;
+            border: 1px solid transparent;
+            background: transparent;
+            font-weight: 600;
+            padding: 4px;
+            border-radius: 4px;
+            resize: vertical;
+        }
+
+        .item-spec-input:focus {
+            background: white;
+            border-color: var(--border);
+        }
+
+        /* Table styles */
+        .table-responsive {
+            overflow-x: auto;
+            width: 100%;
+        }
+
+        table.mbook-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.88rem;
+            min-width: 900px;
+        }
+
+        table.mbook-table th,
+        table.mbook-table td {
+            border: 1px solid #e2e8f0;
+            padding: 6px 8px;
+            text-align: center;
+        }
+
+        table.mbook-table th {
+            background: #f8fafc;
+            color: var(--text-sub);
+            font-weight: 700;
+            font-size: 0.8rem;
+            text-transform: uppercase;
+        }
+
+        .page-header-row td {
+            background: #e0f2fe;
+            color: #0369a1;
+            font-weight: bold;
+            text-align: left !important;
+            padding: 8px 12px;
+        }
+
+        .row-df {
+            background: var(--danger-bg);
+        }
+
+        .cell-input {
+            width: 100%;
+            border: 1px solid transparent;
+            background: transparent;
+            padding: 6px;
+            font-family: inherit;
+            font-size: 0.9rem;
+            border-radius: 4px;
+        }
+
+        .cell-input:focus {
+            background: white;
+            border-color: var(--primary-light);
+            outline: none;
+        }
+
+        .text-left {
+            text-align: left !important;
+        }
+
+        .text-right {
+            text-align: right !important;
+        }
+
+        .text-bold {
+            font-weight: bold;
+        }
+
+        .total-row td {
+            background: #f8fafc;
+            font-weight: bold;
+            font-size: 0.95rem;
+            border-top: 2px solid var(--border);
+        }
+
+        /* Floating Bottom Bar */
+        .bottom-bar {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: white;
+            border-top: 2px solid var(--border);
+            padding: 12px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 -4px 10px rgba(0, 0, 0, 0.06);
+            z-index: 100;
+        }
+
+        .stat-badge {
+            font-size: 0.95rem;
+            font-weight: 600;
+            color: var(--text-sub);
+        }
+
+        .stat-value {
+            color: var(--primary);
+            font-weight: bold;
+            font-size: 1.1rem;
+        }
+
+        .status-message {
+            font-size: 0.86rem;
+            color: var(--text-sub);
+            margin-left: 16px;
+        }
+
+        .status-message.success {
+            color: var(--secondary);
+        }
+
+        .status-message.error {
+            color: var(--danger);
+        }
+
+        .upload-panel {
+            margin: 18px 0;
+            padding: 16px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            background: #f8fafc;
+        }
+
+        .upload-panel h3 {
+            margin: 0 0 6px;
+            color: var(--primary);
+        }
+
+        .upload-panel p {
+            margin: 0 0 12px;
+            color: var(--text-sub);
+        }
+
+        #extractionPreview {
+            margin-top: 12px;
+            padding: 12px;
+            background: white;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+        }
+
+        .preview-row {
+            display: grid;
+            grid-template-columns: 2fr repeat(7, 1fr);
+            gap: 5px;
+            margin: 5px 0;
+        }
+
+        .confidence-low {
+            background: #fee2e2 !important;
+            border-color: #ef4444 !important;
+        }
+
+        .confidence-medium {
+            background: #fef3c7 !important;
+            border-color: #f59e0b !important;
+        }
+
+        .quick-search {
+            width: min(420px, 100%);
+            padding: 10px 12px;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            margin: 10px 0;
+        }
+
+        .workspace[hidden] {
+            display: none;
+        }
+
+        .bottom-nav {
+            display: flex;
+            gap: 8px;
+            margin-left: 16px;
+        }
+
+        .task-card {
+            background: white;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 12px;
+            margin: 10px 0;
+        }
+
+        .task-done {
+            opacity: .55;
+            text-decoration: line-through;
+        }
+
+        .history-modal {
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, .5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 20;
+        }
+
+        .history-modal[hidden] {
+            display: none;
+        }
+
+        .history-box {
+            width: min(560px, 92vw);
+            max-height: 75vh;
+            overflow: auto;
+            background: #fff;
+            border-radius: 10px;
+            padding: 18px;
+        }
+
+        .history-entry {
+            display: flex;
+            justify-content: space-between;
+            gap: 8px;
+            padding: 9px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .item-card.collapsed .table-responsive {
+            display: none;
+        }
+
+        .voice-transcript {
+            background: #f0f9ff;
+            border-left: 4px solid var(--primary-light);
+            padding: 10px 12px;
+            border-radius: 5px;
+            min-height: 42px;
+        }
+
+        .assistant-hint {
+            color: var(--text-sub);
+            font-size: .9rem;
+            margin: 6px 0;
+        }
+
+        .row-updated {
+            animation: row-flash 1.6s ease-out;
+        }
+
+        @keyframes row-flash {
+
+            0%,
+            35% {
+                background: #bbf7d0;
+            }
+
+            100% {
+                background: transparent;
+            }
+        }
+
+        .cell-flash {
+            animation: cellPulse 2.2s ease-out !important;
+        }
+
+        @keyframes cellPulse {
+            0% {
+                background-color: #34d399 !important;
+                box-shadow: 0 0 15px rgba(52, 211, 153, 0.8);
+            }
+
+            40% {
+                background-color: #a7f3d0 !important;
+            }
+
+            100% {
+                background-color: transparent;
+            }
+        }
+
+        .mic-listening {
+            animation: micPulse 1s infinite alternate !important;
+            background: #dc2626 !important;
+            color: white !important;
+        }
+
+        @keyframes micPulse {
+            0% {
+                transform: scale(1);
+                box-shadow: 0 0 0 rgba(220, 38, 38, 0.4);
+            }
+
+            100% {
+                transform: scale(1.08);
+                box-shadow: 0 0 18px rgba(220, 38, 38, 0.9);
+            }
+        }
+
+        .agent-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            background: #059669;
+            color: white;
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: bold;
+        }
+
+        /* Chitti Chatbot UI (Adapted from My All in One & Biz App) */
+        .chitti-chat {
+            background: #ffffff;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 14px;
+            margin-top: 14px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
+        }
+
+        .chitti-messages {
+            max-height: 280px;
+            min-height: 120px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            padding: 10px;
+            background: #f8fafc;
+            border-radius: 8px;
+            border: 1px solid #e2e8f0;
+            margin: 10px 0;
+        }
+
+        .chitti-message {
+            max-width: 85%;
+            padding: 8px 14px;
+            border-radius: 12px;
+            font-size: 0.92rem;
+            line-height: 1.4;
+            white-space: pre-wrap;
+            word-break: break-word;
+        }
+
+        .chitti-message.assistant {
+            align-self: flex-start;
+            background: #e0f2fe;
+            color: #0369a1;
+            border-bottom-left-radius: 2px;
+            border: 1px solid #bae6fd;
+        }
+
+        .chitti-message.user {
+            align-self: flex-end;
+            background: var(--primary);
+            color: #ffffff;
+            border-bottom-right-radius: 2px;
+        }
+
+        .chitti-suggestions {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin: 6px 0 10px;
+        }
+
+        .chitti-suggestions button {
+            background: #eff6ff;
+            color: var(--primary);
+            border: 1px solid #bfdbfe;
+            border-radius: 16px;
+            padding: 5px 12px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .chitti-suggestions button:hover {
+            background: #dbeafe;
+        }
+
+        .chitti-fab {
+            position: fixed;
+            right: 20px;
+            bottom: 85px;
+            width: 54px;
+            height: 54px;
+            border-radius: 50%;
+            background: var(--secondary);
+            color: white;
+            border: none;
+            box-shadow: 0 4px 14px rgba(5, 150, 105, 0.45);
+            font-size: 1.5rem;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            z-index: 99;
+            transition: transform 0.2s;
+        }
+
+        .chitti-fab:hover {
+            transform: scale(1.08);
+        }
+
+        .mobile-quick-bar {
+            display: none;
+            position: fixed;
+            bottom: 58px;
+            left: 0;
+            right: 0;
+            background: rgba(255, 255, 255, 0.96);
+            border-top: 1px solid #cbd5e1;
+            padding: 6px 8px;
+            gap: 6px;
+            justify-content: space-around;
+            z-index: 98;
+        }
+
+        @media (max-width: 768px) {
+            body {
+                padding-bottom: 135px !important;
+            }
+
+            .mobile-quick-bar {
+                display: flex;
+            }
+
+            .chitti-fab {
+                bottom: 118px !important;
+                right: 14px !important;
+                width: 46px !important;
+                height: 46px !important;
+                font-size: 1.2rem !important;
+            }
+
+            #bottomBrowserBar {
+                bottom: 118px !important;
+                left: 10px !important;
+            }
+        }
+
+        @media (max-width: 640px) {
+            header {
+                position: static;
+            }
+
+            .bottom-bar {
+                padding: 10px 12px;
+            }
+
+            .bottom-bar .btn {
+                padding: 10px 12px !important;
+                font-size: 0.85rem !important;
+            }
+
+            .status-message {
+                display: none;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <header>
+        <div class="header-content">
+            <div>
+                <h1>Civil M-Book & Working Sheet</h1>
+                <p>Municipal Corporation / PWD Measurement & Audit Engine</p>
+            </div>
+            <div>
+                <button class="btn btn-secondary" onclick="loadSampleData()">🔄 Load Sample (15 Items & 24
+                    Pages)</button>
+            </div>
+        </div>
+    </header>
+
+    <div class="container">
+        <section id="mbookWorkspace" class="workspace">
+            <div id="backendStatusBanner"
+                style="display:none;margin-bottom:12px;padding:10px 14px;background:#fffbeb;border:1px solid #fcd34d;border-radius:8px;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;font-size:0.88rem;color:#92400e;">
+                <span>⚠️ <strong>Static Hosting Mode (Backend Offline):</strong> Local M-Book entry, quantity
+                    calculation, and JSON backup work. Excel export, Bill Builder, AI Scan, and Template Studio analysis
+                    require a hosted Python FastAPI backend.</span>
+                <button class="btn btn-primary btn-sm" onclick="configureBackendApiUrl()">⚙️ Connect Backend
+                    URL</button>
+            </div>
+            <!-- Project Header Card -->
+            <div class="card">
+                <div
+                    style="display:flex;gap:8px;justify-content:space-between;align-items:center;flex-wrap:wrap;margin-bottom:10px">
+                    <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+                        <a href="#mbookWorkspace" class="btn btn-secondary btn-sm" onclick="showWorkspace('mbook')">📂
+                            Projects</a>
+                        <a href="#itemsContainer" class="btn btn-secondary btn-sm" onclick="showWorkspace('mbook')">📐
+                            M-Book</a>
+                        <a href="#measurementFile" class="btn btn-secondary btn-sm" onclick="showWorkspace('mbook')">📷
+                            Scan</a>
+                        <button class="btn btn-primary btn-sm" onclick="showWorkspace('studio')">📊 Template
+                            Studio</button>
+                        <a href="#billBuilderSection" class="btn btn-secondary btn-sm"
+                            onclick="showWorkspace('mbook')">🧾 Bill Builder</a>
+                        <a href="#reviewPanel" class="btn btn-secondary btn-sm" onclick="showWorkspace('mbook')">🔍
+                            Audit</a>
+                    </div>
+                    <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+                        <input id="projectSearchInput" type="search" class="form-control"
+                            placeholder="Search projects..." style="width:150px;padding:4px 8px;font-size:0.85rem;"
+                            oninput="filterProjectsBySearch(this.value)">
+                        <select id="projectSelector" onchange="switchProject(this.value)"></select>
+                        <button class="btn btn-secondary btn-sm" onclick="createProject()">+ New Project</button>
+                        <button id="languageButton" class="btn btn-secondary btn-sm"
+                            onclick="toggleLanguage()">தமிழ்</button>
+                    </div>
+                </div>
+                <div class="meta-grid">
+                    <div class="form-group">
+                        <label>Corporation / Department</label>
+                        <input type="text" id="corpInput" class="form-control" value="ERODE CITY MUNICIPAL CORPORATION">
+                    </div>
+                    <div class="form-group">
+                        <label>Zone / Ward</label>
+                        <input type="text" id="zoneInput" class="form-control" value="ZONE-III">
+                    </div>
+                    <div class="form-group">
+                        <label>Name of Work</label>
+                        <input type="text" id="workNameInput" class="form-control" value="Veerappampalayam PDS Shop">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Toolbar -->
+            <div class="toolbar">
+                <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                    <button class="btn btn-primary" onclick="addNewItem()">➕ Add New Item</button>
+                    <button class="btn btn-secondary" onclick="addCustomColumn()">+ Custom Column</button>
+                    <button class="btn btn-secondary" onclick="removeCustomColumn()">- Custom Column</button>
+                    <button id="undoButton" class="btn btn-secondary">Undo</button>
+                    <button id="redoButton" class="btn btn-secondary" onclick="redoLastChange()">Redo</button>
+                    <button class="btn btn-secondary" onclick="openWorkFiles()">Work Files</button>
+                    <button class="btn btn-secondary" onclick="backupProject()">Backup Project</button>
+                    <button class="btn btn-secondary"
+                        onclick="document.getElementById('restoreBackupFile').click()">Restore Backup</button>
+                    <input id="restoreBackupFile" type="file" accept="application/json,.json" hidden
+                        onchange="restoreProjectBackup(this.files[0])">
+                    <button class="btn btn-secondary" onclick="shareWorkFile(activeProjectId)">Share Excel</button>
+                    <button class="btn btn-danger" onclick="clearProjectData()">Clear Data</button>
+                    <button class="btn btn-secondary" onclick="setAllCollapsed(true)">Collapse All</button>
+                    <button class="btn btn-secondary" onclick="setAllCollapsed(false)">Expand All</button>
+                </div>
+                <div style="font-size: 0.9rem; color: var(--text-sub);">
+                    <span>Tip: Depth காலத்திற்கு <code>(3.65+5.50)/2</code> என கொடுத்தாலும் தானாகவே விடை
+                        கணக்கிடப்படும்!</span>
+                </div>
+            </div>
+
+            <div id="chittiChat" class="chitti-chat">
+                <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+                    <b>🤖 Chitti | Smart Civil Assistant (குரல் / Gboard வழிகாட்டி)</b>
+                    <span id="activeAgentBadge" class="agent-pill">🧠 Chitti Ready</span>
+                </div>
+                <p class="assistant-hint">மைக் பட்டனைத் தட்டியோ அல்லது Gboard மைக் மூலமாகவோ தமிழில் பேசலாம். எ.கா:
+                    <i>"Item 1 Page 3 Beam side நீளம் 15 மாத்து"</i> அல்லது <i>"Earth work ரேட் என்ன"</i>
+                </p>
+
+                <div id="chittiMessages" class="chitti-messages" role="log" aria-live="polite"></div>
+
+                <div class="chitti-suggestions">
+                    <button type="button" onclick="chittiSuggestion('scan')">📷 Scan notes</button>
+                    <button type="button" onclick="chittiSuggestion('find')">🔍 Find item</button>
+                    <button type="button" onclick="chittiSuggestion('rate')">💰 SOR Rates</button>
+                    <button type="button" onclick="chittiSuggestion('undo')">↩ Undo</button>
+                    <button type="button" onclick="chittiSuggestion('tasks')">📅 Tasks & Map</button>
+                </div>
+
+                <div style="display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap;">
+                    <button id="voiceMicBtn" class="btn btn-primary" onclick="voiceCommand()" title="நேரடி மைக்">
+                        🎙 <span>பேசவும் (Speak)</span>
+                    </button>
+                    <div style="flex:1;min-width:280px;display:flex;gap:6px;">
+                        <input id="agentCommandInput" class="form-control" type="text"
+                            placeholder="இங்கே பேசவும் (Gboard மைக் தட்டவும்) அல்லது தட்டச்சு செய்யவும்..."
+                            onkeydown="if(event.key==='Enter') sendAgentTextInput()">
+                        <button class="btn btn-success" onclick="sendAgentTextInput()"
+                            style="white-space:nowrap;padding:8px 16px;">
+                            அனுப்பு ➔
+                        </button>
+                    </div>
+                </div>
+                <input id="agentCommand" type="hidden">
+                <div class="voice-transcript" id="voiceTranscript" aria-live="polite" style="margin-top:8px;">
+                    சொல்லப்படும் கட்டளைகள் இங்கே திரையில் தோன்றும்...
+                </div>
+                <div id="agentStatus" class="status-message"></div>
+                <div id="proposedChangesBox"
+                    style="display:none; margin-top:8px; padding:10px; background:#eff6ff; border:1px solid #93c5fd; border-radius:8px; font-size:0.88rem;">
+                </div>
+            </div>
+
+            <button class="chitti-fab" type="button" aria-label="Open Chitti chat"
+                onclick="openChittiChat()">🤖</button>
+
+            <section class="upload-panel" aria-label="AI measurement extraction">
+                <h3>Photo / PDF Measurement Extraction</h3>
+                <p>Upload a site-note photo or PDF. AI will prepare an editable preview; Excel is changed only after
+                    approval.</p>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+                    <input id="measurementFile" type="file" accept="image/jpeg,image/png,image/webp,application/pdf"
+                        multiple capture="environment">
+                    <select id="extractionItem" aria-label="Add extracted rows to item"
+                        onchange="updateExtractionPages(Number(this.value))"></select>
+                    <select id="extractionPage" aria-label="Add extracted rows to page"></select>
+                    <input id="extractionInstruction" type="text" readonly placeholder="Speak after choosing images"
+                        style="min-width:260px;flex:1;">
+                    <button class="btn btn-secondary" data-requires-backend="true"
+                        onclick="extractMeasurementFile()">Scan Preview</button>
+                </div>
+                <div id="extractionStatus" class="status-message" role="status"></div>
+                <div id="extractionPreview" hidden></div>
+            </section>
+
+            <details class="upload-panel">
+                <summary><b>Workbook format & formulas</b></summary>
+                <p>Inspect a sample workbook or choose an .xlsx file to view its sheets, headings, formulas, and merged
+                    cells.</p>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+                    <select id="templateChoice" aria-label="Sample workbook"></select>
+                    <button class="btn btn-secondary" onclick="inspectKnownTemplate()">Inspect sample</button>
+                    <input id="templateWorkbook" type="file"
+                        accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet">
+                    <button class="btn btn-primary" onclick="inspectUploadedTemplate()">Inspect workbook</button>
+                </div>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px">
+                    <label>Export layout <select id="exportLayout" onchange="setExportLayout(this.value)">
+                            <option value="working_sheet">Working Sheet</option>
+                            <option value="hospital_abstract">Working Sheet + Hospital Abstract</option>
+                        </select></label>
+                    <label>Adjustment % <input id="abstractPercentage" type="number" step="any" style="width:90px"
+                            onchange="setAbstractAdjustment('percentage',this.value)"></label>
+                    <label>Other allowance <input id="abstractAllowance" type="number" step="any" style="width:100px"
+                            onchange="setAbstractAdjustment('allowance',this.value)"></label>
+                </div>
+                <div id="templateReport" class="status-message" aria-live="polite"></div>
+            </details>
+
+            <div id="historyModal" class="history-modal" hidden>
+                <div class="history-box">
+                    <div style="display:flex;justify-content:space-between;align-items:center">
+                        <h3>History</h3><button class="btn btn-secondary btn-sm"
+                            onclick="closeHistoryPanel()">Close</button>
+                    </div>
+                    <div id="historyList"></div>
+                </div>
+            </div>
+
+            <div id="sourceModal" class="history-modal" hidden role="dialog" aria-modal="true"
+                aria-label="Original measurement note">
+                <div class="history-box">
+                    <div style="display:flex;justify-content:space-between;align-items:center;gap:12px">
+                        <h3 id="sourceModalLabel">Original Note</h3>
+                        <button class="btn btn-secondary btn-sm" onclick="closeRowSource()">Close</button>
+                    </div>
+                    <div id="sourceModalView"></div>
+                </div>
+            </div>
+
+            <div id="workFilesModal" class="history-modal" hidden role="dialog" aria-modal="true"
+                aria-label="Saved work files">
+                <div class="history-box">
+                    <div style="display:flex;justify-content:space-between;align-items:center">
+                        <h3>Saved Work Files (ப்ராஜெக்ட் கோப்புகள்)</h3>
+                        <button class="btn btn-secondary btn-sm" onclick="closeWorkFiles()">Close</button>
+                    </div>
+                    <div id="workFilesList"></div>
+                    <p style="margin-top:10px;"><small style="color:var(--text-sub);">ஒவ்வொரு ப்ராஜெக்ட்டின் அளவீடுகளும்
+                            வரலாறும் இந்த சாதனத்தில் பாதுகாப்பாக சேமிக்கப்படுகிறது.</small></p>
+                </div>
+            </div>
+
+            <div id="resumeModal" class="history-modal" hidden role="dialog" aria-modal="true"
+                aria-label="Continue saved work">
+                <div class="history-box">
+                    <h3>விட்ட இடத்திலிருந்து தொடரலாமா?</h3>
+                    <p id="resumeWorkName" style="color:var(--primary);font-weight:600;margin:8px 0;"></p>
+                    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;">
+                        <button class="btn btn-primary" onclick="continueSavedWork()">தொடரவும் (Continue)</button>
+                        <button class="btn btn-secondary"
+                            onclick="document.getElementById('resumeModal').hidden=true;openWorkFiles()">மற்ற
+                            கோப்புகள்</button>
+                        <button class="btn btn-secondary" onclick="startNewWork()">புதிய திட்டம்</button>
+                    </div>
+                </div>
+            </div>
+
+            <details class="upload-panel" id="reviewPanel">
+                <summary><b>தணிக்கை சரிபார்ப்பு (Review before Excel)</b> <span id="reviewCount"></span></summary>
+                <div id="reviewIssues" style="margin-top:8px;"></div>
+            </details>
+
+            <!-- Bill Builder Workspace Card -->
+            <div id="billBuilderSection" class="card" style="margin-top:16px;">
+                <h3 style="margin-bottom:10px;">🧾 Bill Builder (Abstract, Completion Report &amp; Voucher)</h3>
+                <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+                    <select id="billTypeSelect" class="form-control" style="width:160px;">
+                        <option value="first_final">First &amp; Final Bill</option>
+                        <option value="running">Running Account Bill</option>
+                        <option value="part">Part Bill</option>
+                    </select>
+                    <input id="prevBillPaidInput" type="number" step="any" class="form-control"
+                        placeholder="Previous Bill Paid (₹)" style="width:180px;">
+                    <input id="billGstPct" type="number" step="any" class="form-control" value="18" title="GST %"
+                        style="width:75px;">
+                    <input id="billLwfPct" type="number" step="any" class="form-control" value="1" title="LWF %"
+                        style="width:75px;">
+                    <input id="billStabPct" type="number" step="any" class="form-control" value="2.5"
+                        title="Stability %" style="width:80px;">
+                    <input id="billItPct" type="number" step="any" class="form-control" value="2" title="IT %"
+                        style="width:75px;">
+                    <button class="btn btn-primary btn-sm" data-requires-backend="true"
+                        onclick="generateBillPackage(false)">✅ Verified Bill
+                        Export</button>
+                    <button class="btn btn-secondary btn-sm" data-requires-backend="true"
+                        onclick="generateBillPackage(true)">📄 Draft Bill
+                        Export</button>
+                </div>
+                <div id="billBuilderStatus" class="status-message" style="margin-top:8px;"></div>
+            </div>
+
+            <!-- Items Container -->
+            <input id="quickSearch" class="quick-search" type="search" placeholder="Search item or description..."
+                oninput="filterItems(this.value)">
+            <div id="itemsContainer"></div>
+        </section>
+
+        <section id="tasksWorkspace" class="workspace" hidden>
+            <div class="card">
+                <h2>Daily Tasks & Map</h2>
+                <p>Today’s site work, visit location and reminder.</p>
+                <div class="meta-grid">
+                    <input id="taskTitle" class="form-control" placeholder="Task (e.g. Visit PDS Shop)">
+                    <input id="taskPlace" class="form-control" placeholder="Place / address">
+                    <input id="taskReminder" class="form-control" type="datetime-local">
+                    <select id="taskLinkedItem" class="form-control" aria-label="Link to M-Book Item">
+                        <option value="">No linked M-Book item</option>
+                    </select>
+                </div>
+                <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">
+                    <button class="btn btn-primary" onclick="addTask()">Add Task</button>
+                    <button class="btn btn-secondary" onclick="requestReminderPermission()">Enable Reminder</button>
+                </div>
+            </div>
+            <div id="taskList"></div>
+        </section>
+
+        <!-- Sprint 04C: AI Excel Template Studio Workspace -->
+        <section id="studioWorkspace" class="workspace" hidden>
+            <div class="card">
+                <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+                    <div>
+                        <h2 style="margin:0;">📊 AI Excel Template Studio</h2>
+                        <p style="margin:4px 0 0;color:#475569;font-size:0.9rem;">
+                            Upload any reference Excel (.xls / .xlsx), understand its formulas &amp; sheets, customize
+                            columns &amp; rounding, preview live, and export a brand-new workbook.
+                        </p>
+                    </div>
+                    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+                        <span id="studioAiStatusBadge" class="stat-badge" style="font-size:0.82rem;">AI:
+                            Checking...</span>
+                        <a href="https://gemini.google.com/" target="_blank" rel="noopener"
+                            class="btn btn-primary btn-sm" onclick="event.preventDefault(); openGeminiDirect();">↗ Open
+                            Gemini</a>
+                        <button class="btn btn-secondary btn-sm" onclick="showWorkspace('mbook')">← Back to
+                            M-Book</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Step 1: Upload / Reference Sample / Compare -->
+            <div class="card">
+                <h3 style="margin-top:0;">1. Reference Excel &amp; Inspection</h3>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+                    <select id="studioSampleSelect" class="form-control" style="max-width:260px;">
+                        <option value="">-- Choose Reference Workbook --</option>
+                    </select>
+                    <button class="btn btn-secondary" onclick="studioInspectSample()">Inspect Sample</button>
+                    <input id="studioFileInput" type="file" accept=".xls,.xlsx" style="max-width:250px;">
+                    <button class="btn btn-primary" onclick="studioInspectUpload()">Inspect Uploaded Excel</button>
+                </div>
+                <details style="margin-top:12px;">
+                    <summary style="cursor:pointer;font-weight:600;color:#1e3a8a;">⚖️ Compare Two Excel Files</summary>
+                    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px;">
+                        <label>File A: <input id="studioCompareA" type="file" accept=".xls,.xlsx"></label>
+                        <label>File B: <input id="studioCompareB" type="file" accept=".xls,.xlsx"></label>
+                        <button class="btn btn-secondary btn-sm" onclick="studioCompareFiles()">Compare
+                            Workbooks</button>
+                    </div>
+                    <div id="studioCompareResult" class="status-message" style="margin-top:8px;"></div>
+                </details>
+                <div id="studioInspectStatus" class="status-message" style="margin-top:8px;"></div>
+            </div>
+
+            <!-- Step 2: Inspection Summary & AI Explanation -->
+            <div class="card" id="studioAnalysisCard" hidden>
+                <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+                    <h3 style="margin:0;">2. Workbook Structure &amp; AI Explanation</h3>
+                    <span id="studioWorkbookTypeBadge" class="stat-badge" style="font-size:0.82rem;">Type: Custom</span>
+                </div>
+                <div id="studioStructureDetails" style="margin-top:10px;font-size:0.9rem;"></div>
+
+                <div style="margin-top:12px;padding-top:10px;border-top:1px solid #e2e8f0;">
+                    <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+                        <button class="btn btn-secondary btn-sm" onclick="studioAskAi('explain')">Explain
+                            Workbook</button>
+                        <button class="btn btn-secondary btn-sm" onclick="studioAskAi('explain_formulas')">Explain
+                            Formulas</button>
+                        <button class="btn btn-secondary btn-sm" onclick="studioAskAi('find_mistakes')">Find
+                            Mistakes</button>
+                        <input id="studioAiQuestion" type="text" class="form-control"
+                            placeholder="Ask about this Excel (Tamil/English)..." style="flex:1;min-width:200px;">
+                        <button class="btn btn-primary btn-sm" onclick="studioAskAi('custom')">Ask AI</button>
+                    </div>
+                    <div id="studioAiExplanation"
+                        style="margin-top:10px;padding:10px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;font-size:0.88rem;white-space:pre-wrap;">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Step 3: Customize Columns, Formulas, Layout & Print -->
+            <div class="card" id="studioCustomizeCard" hidden>
+                <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+                    <h3 style="margin:0;">3. Customize Output Template</h3>
+                    <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+                        <select id="studioSavedSelect" class="form-control" style="max-width:220px;"
+                            onchange="studioLoadSavedTemplate(this.value)">
+                            <option value="">-- Saved Templates --</option>
+                        </select>
+                        <button class="btn btn-secondary btn-sm" onclick="studioSaveTemplate()">💾 Save</button>
+                        <button class="btn btn-secondary btn-sm" onclick="studioDuplicateTemplate()">📋
+                            Duplicate</button>
+                        <button class="btn btn-danger btn-sm" onclick="studioDeleteTemplate()">🗑️ Delete</button>
+                        <button class="btn btn-secondary btn-sm" onclick="studioExportTemplatesJson()">📤 Backup JSON</button>
+                        <label class="btn btn-secondary btn-sm" style="margin:0;cursor:pointer;">📥 Import JSON<input type="file" accept="application/json" style="display:none;" onchange="studioImportTemplatesJson(this.files)"></label>
+                    </div>
+                </div>
+
+                <div class="meta-grid" style="margin-top:10px;">
+                    <div class="form-group">
+                        <label>Template Name</label>
+                        <input id="studioTplName" type="text" class="form-control" oninput="studioSyncMeta()">
+                    </div>
+                    <div class="form-group">
+                        <label>Sheet Header Title</label>
+                        <input id="studioTplHeader" type="text" class="form-control" oninput="studioSyncMeta()">
+                    </div>
+                    <div class="form-group">
+                        <label>Footer Text</label>
+                        <input id="studioTplFooter" type="text" class="form-control" oninput="studioSyncMeta()">
+                    </div>
+                    <div class="form-group">
+                        <label>Decimals (Rounding)</label>
+                        <select id="studioTplDecimals" class="form-control" onchange="studioSyncMeta()">
+                            <option value="0">0 decimals</option>
+                            <option value="1">1 decimal</option>
+                            <option value="2" selected>2 decimals</option>
+                            <option value="3">3 decimals</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Paper Size</label>
+                        <select id="studioTplPaper" class="form-control" onchange="studioSyncMeta()">
+                            <option value="A4">A4</option>
+                            <option value="Letter">Letter</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Orientation</label>
+                        <select id="studioTplOrientation" class="form-control" onchange="studioSyncMeta()">
+                            <option value="portrait">Portrait</option>
+                            <option value="landscape">Landscape</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div style="margin-top:12px;overflow-x:auto;">
+                    <table style="width:100%;border-collapse:collapse;font-size:0.84rem;" id="studioColumnsTable">
+                        <thead>
+                            <tr style="background:#f1f5f9;">
+                                <th style="padding:6px;border:1px solid #cbd5e1;">#</th>
+                                <th style="padding:6px;border:1px solid #cbd5e1;">Column Heading</th>
+                                <th style="padding:6px;border:1px solid #cbd5e1;">Align</th>
+                                <th style="padding:6px;border:1px solid #cbd5e1;">Decimals</th>
+                                <th style="padding:6px;border:1px solid #cbd5e1;">Width</th>
+                                <th style="padding:6px;border:1px solid #cbd5e1;">Formula Mapping</th>
+                                <th style="padding:6px;border:1px solid #cbd5e1;">Custom Expr</th>
+                                <th style="padding:6px;border:1px solid #cbd5e1;">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="studioColumnsBody"></tbody>
+                    </table>
+                    <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;">
+                        <button class="btn btn-secondary btn-sm" onclick="studioAddColumn()">+ Add Column</button>
+                        <button class="btn btn-primary btn-sm" onclick="studioRenderPreview()">🔄 Refresh Live
+                            Preview</button>
+                        <button class="btn btn-success btn-sm" onclick="studioExportExcel()">📥 Export Customized Excel
+                            (.xlsx)</button>
+                    </div>
+                </div>
+
+                <!-- Step 4: Import External AI Mapping -->
+                <details style="margin-top:14px;">
+                    <summary style="cursor:pointer;font-weight:600;color:#1e3a8a;">📥 Import Structured Explanation /
+                        JSON from External Gemini Session</summary>
+                    <p style="font-size:0.84rem;color:#475569;margin:6px 0;">
+                        Open <a href="https://gemini.google.com/" target="_blank" rel="noopener">gemini.google.com</a>,
+                        attach your Excel, and paste the resulting JSON or column list here. You will preview changes
+                        before applying.
+                    </p>
+                    <textarea id="studioExternalAiText" rows="4" class="form-control"
+                        placeholder='{"name":"My Custom Bill","columns":[{"label":"Sl.No","align":"center"},{"label":"Qty","decimals":2},{"label":"Rate","decimals":2},{"label":"Amount","formula_template":"rate_qty"}]}'></textarea>
+                    <div style="margin-top:6px;display:flex;gap:8px;flex-wrap:wrap;">
+                        <button class="btn btn-secondary btn-sm" onclick="studioPreviewExternalImport()">Preview AI
+                            Mapping</button>
+                    </div>
+                    <div id="studioExternalImportPreview" style="margin-top:8px;" hidden></div>
+                </details>
+            </div>
+
+            <!-- Step 5: Live Excel-Style Output Preview -->
+            <div class="card" id="studioPreviewCard" hidden>
+                <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+                    <h3 style="margin:0;">4. Live Excel Output Preview</h3>
+                    <label style="font-size:0.85rem;">Data Source:
+                        <select id="studioPreviewSource" onchange="studioRenderPreview()">
+                            <option value="reference">Reference Workbook Sample Rows</option>
+                            <option value="mbook">Current M-Book Project Items</option>
+                        </select>
+                    </label>
+                </div>
+                <div id="studioLivePreviewTable" style="margin-top:10px;overflow-x:auto;"></div>
+            </div>
+        </section>
+    </div>
+
+    <!-- Floating Bottom Bar -->
+    <div class="bottom-bar">
+        <div class="stat-badge">
+            Items: <span id="totalItemsCount" class="stat-value">0</span>
+            &nbsp; Pages: <span id="totalPagesCount" class="stat-value">0</span>
+            <span id="statusMessage" class="status-message">Ready</span>
+        </div>
+        <div>
+            <button id="exportButton" class="btn btn-success" data-requires-backend="true"
+                style="font-size: 1rem; padding: 12px 24px;" onclick="exportToExcel()">
+                📥 Export Official Excel (.xlsx)
+            </button>
+        </div>
+        <div class="bottom-nav">
+            <button class="btn btn-secondary" onclick="showWorkspace('mbook')">M-Book</button>
+            <button class="btn btn-secondary" onclick="showWorkspace('studio')">Template Studio</button>
+            <button class="btn btn-secondary" onclick="showWorkspace('tasks')">Tasks + Map</button>
+        </div>
+    </div>
+
+    <script>
+        let projectData = {
+            header: {
+                corporation: "ERODE CITY MUNICIPAL CORPORATION",
+                zone: "ZONE-III",
+                work_name: "Veerappampalayam PDS Shop",
+                sheet_title: "V.Palayam PDS Shop"
+            },
+            items: []
+        };
+
+        // Load Sample Data on Startup
+        async function loadSampleData() {
+            try {
+                const res = await fetch('/api/v1/sample-project');
+                if (!res.ok) throw new Error("Failed to fetch sample data");
+                projectData = await res.json();
+
+                document.getElementById('corpInput').value = projectData.header.corporation || "";
+                document.getElementById('zoneInput').value = projectData.header.zone || "";
+                document.getElementById('workNameInput').value = projectData.header.work_name || "";
+
+                renderItems();
+            } catch (err) {
+                alert("Error loading sample data: " + err.message);
+            }
+        }
+
+        // Render all Items
+        function renderItems() {
+            const container = document.getElementById('itemsContainer');
+            container.innerHTML = "";
+            document.getElementById('totalItemsCount').innerText = projectData.items.length;
+
+            projectData.items.forEach((item, itemIdx) => {
+                const itemCard = document.createElement('div');
+                itemCard.className = 'item-card';
+
+                // Item Header
+                itemCard.innerHTML = `
+                    <div class="item-header">
+                        <div class="item-title-box">
+                            <span class="item-badge">Item #${item.sl_no || (itemIdx + 1)}</span>
+                            <textarea class="item-spec-input" rows="2" 
+                                onchange="updateItemSpec(${itemIdx}, this.value)">${item.specification || item.title || ""}</textarea>
+                        </div>
+                        <div style="display:flex; gap:6px;">
+                            <button class="btn btn-secondary btn-sm" onclick="addPageToItem(${itemIdx})">+ Add Page</button>
+                            <button class="btn btn-danger btn-sm" onclick="deleteItem(${itemIdx})">🗑 Delete</button>
+                        </div>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="mbook-table" id="table-item-${itemIdx}">
+                            <thead>
+                                <tr>
+                                    <th style="width: 40px;">#</th>
+                                    <th style="width: 280px;">Description of Work</th>
+                                    <th style="width: 60px;">Nos</th>
+                                    <th style="width: 30px;">x</th>
+                                    <th style="width: 60px;">Nos</th>
+                                    <th style="width: 80px;">Length</th>
+                                    <th style="width: 80px;">Breath</th>
+                                    <th style="width: 120px;">Depth / Ht</th>
+                                    <th style="width: 100px;">Quantity</th>
+                                    <th style="width: 90px;">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tbody-item-${itemIdx}">
+                            </tbody>
+                        </table>
+                    </div>
+                `;
+
+                container.appendChild(itemCard);
+                renderItemRows(itemIdx);
+            });
+        }
+
+        // Render rows inside an Item
+        function renderItemRows(itemIdx) {
+            const item = projectData.items[itemIdx];
+            const tbody = document.getElementById(`tbody-item-${itemIdx}`);
+            tbody.innerHTML = "";
+
+            let itemTotal = 0;
+            let globalRowIndex = 1;
+
+            (item.pages || []).forEach((page, pageIdx) => {
+                // Page Row Header
+                if (page.page_name) {
+                    const pageRow = document.createElement('tr');
+                    pageRow.className = 'page-header-row';
+                    pageRow.innerHTML = `
+                        <td colspan="9">
+                            📄 <b>${page.page_name}</b>
+                        </td>
+                        <td>
+                            <button class="btn btn-primary btn-sm" onclick="addRowToPage(${itemIdx}, ${pageIdx})">+ Add Row</button>
+                        </td>
+                    `;
+                    tbody.appendChild(pageRow);
+                }
+
+                (page.measurements || []).forEach((row, rowIdx) => {
+                    const tr = document.createElement('tr');
+                    const isDF = (row.nos_1 && row.nos_1 < 0) || (row.description && row.description.toLowerCase().startsWith('d/f'));
+                    if (isDF) tr.className = 'row-df';
+
+                    // Compute live row quantity
+                    const qty = calculateRowQty(row);
+                    itemTotal += qty;
+
+                    tr.innerHTML = `
+                        <td>${globalRowIndex++}</td>
+                        <td>
+                            <input type="text" class="cell-input text-left" value="${row.description || ''}" 
+                                onchange="updateRowField(${itemIdx}, ${pageIdx}, ${rowIdx}, 'description', this.value)">
+                        </td>
+                        <td>
+                            <input type="number" step="any" class="cell-input" value="${row.nos_1 !== null && row.nos_1 !== undefined ? row.nos_1 : ''}" 
+                                onchange="updateRowField(${itemIdx}, ${pageIdx}, ${rowIdx}, 'nos_1', parseFloat(this.value))">
+                        </td>
+                        <td>
+                            <span style="color:#94a3b8; font-weight:bold;">${row.operator || 'x'}</span>
+                        </td>
+                        <td>
+                            <input type="number" step="any" class="cell-input" value="${row.nos_2 !== null && row.nos_2 !== undefined ? row.nos_2 : ''}" 
+                                onchange="updateRowField(${itemIdx}, ${pageIdx}, ${rowIdx}, 'nos_2', parseFloat(this.value))">
+                        </td>
+                        <td>
+                            <input type="number" step="any" class="cell-input text-right" value="${row.length !== null && row.length !== undefined ? row.length : ''}" 
+                                onchange="updateRowField(${itemIdx}, ${pageIdx}, ${rowIdx}, 'length', parseFloat(this.value))">
+                        </td>
+                        <td>
+                            <input type="number" step="any" class="cell-input text-right" value="${row.breadth !== null && row.breadth !== undefined ? row.breadth : ''}" 
+                                onchange="updateRowField(${itemIdx}, ${pageIdx}, ${rowIdx}, 'breadth', parseFloat(this.value))">
+                        </td>
+                        <td>
+                            <input type="text" class="cell-input text-right" 
+                                value="${row.depth_text || (row.depth !== null && row.depth !== undefined ? row.depth : '')}" 
+                                onchange="handleDepthChange(${itemIdx}, ${pageIdx}, ${rowIdx}, this.value)"
+                                placeholder="e.g. 0.58 or (3+5)/2">
+                        </td>
+                        <td class="text-right text-bold">
+                            ${row.direct_qty !== null && row.direct_qty !== undefined ? row.direct_qty : qty.toFixed(2)}
+                            ${typeof isMeasurementIncomplete === "function" && isMeasurementIncomplete(row) ? '<span style="display:block;font-size:0.72rem;color:#b45309;font-weight:600;">Incomplete</span>' : ''}
+                        </td>
+                        <td>
+                            <button class="btn ${isDF ? 'btn-danger' : 'btn-secondary'} btn-sm" 
+                                onclick="toggleDF(${itemIdx}, ${pageIdx}, ${rowIdx})">${isDF ? 'D/F (-)' : '[+]'}</button>
+                            <button class="btn btn-secondary btn-sm" style="color:red;" 
+                                onclick="deleteRow(${itemIdx}, ${pageIdx}, ${rowIdx})">✕</button>
+                        </td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+            });
+
+            // Total Row
+            const totalTr = document.createElement('tr');
+            totalTr.className = 'total-row';
+            totalTr.innerHTML = `
+                <td colspan="8" class="text-right">Total Quantity:</td>
+                <td class="text-right" style="color:var(--primary); font-size:1rem;">${itemTotal.toFixed(2)}</td>
+                <td></td>
+            `;
+            tbody.appendChild(totalTr);
+        }
+
+        // Live calculation logic
+        function calculateRowQty(row) {
+            if (row.direct_qty !== null && row.direct_qty !== undefined) {
+                return parseFloat(row.direct_qty) || 0;
+            }
+
+            const n1 = row.nos_1 !== null && row.nos_1 !== undefined ? parseFloat(row.nos_1) : 1;
+            const n2 = row.nos_2 !== null && row.nos_2 !== undefined ? parseFloat(row.nos_2) : 1;
+            const l = row.length !== null && row.length !== undefined ? parseFloat(row.length) : null;
+            const b = row.breadth !== null && row.breadth !== undefined ? parseFloat(row.breadth) : null;
+
+            let d = null;
+            if (row.depth_calc) {
+                try {
+                    // Safe simple math evaluation
+                    const expr = row.depth_calc.replace(/^=/, '');
+                    d = Function(`'use strict'; return (${expr})`)();
+                } catch (e) {
+                    d = parseFloat(row.depth) || 1;
+                }
+            } else if (row.depth !== null && row.depth !== undefined) {
+                d = parseFloat(row.depth);
+            }
+
+            let prod = n1 * n2;
+            if (l !== null) prod *= l;
+            if (b !== null) prod *= b;
+            if (d !== null) prod *= d;
+
+            return Math.round(prod * 100) / 100;
+        }
+
+        function handleDepthChange(itemIdx, pageIdx, rowIdx, val) {
+            const row = projectData.items[itemIdx].pages[pageIdx].measurements[rowIdx];
+            val = val.trim();
+            if (val.includes('+') || val.includes('/') || val.includes('(')) {
+                row.depth_text = val;
+                row.depth_calc = val.startsWith('=') ? val : '=' + val;
+                try {
+                    const evaluated = Function(`'use strict'; return (${val})`)();
+                    row.depth = evaluated;
+                } catch (e) {
+                    row.depth = null;
+                }
+            } else {
+                row.depth = val ? parseFloat(val) : null;
+                row.depth_text = null;
+                row.depth_calc = null;
+            }
+            renderItemRows(itemIdx);
+        }
+
+        function toggleDF(itemIdx, pageIdx, rowIdx) {
+            const row = projectData.items[itemIdx].pages[pageIdx].measurements[rowIdx];
+            const currentNos = row.nos_1 !== null && row.nos_1 !== undefined ? row.nos_1 : 1;
+            row.nos_1 = currentNos > 0 ? -Math.abs(currentNos) : Math.abs(currentNos);
+            if (row.nos_1 < 0 && !row.description.startsWith('D/F')) {
+                row.description = 'D/F ' + row.description;
+            }
+            renderItemRows(itemIdx);
+        }
+
+        function updateRowField(itemIdx, pageIdx, rowIdx, field, val) {
+            projectData.items[itemIdx].pages[pageIdx].measurements[rowIdx][field] = val;
+            renderItemRows(itemIdx);
+        }
+
+        function updateItemSpec(itemIdx, val) {
+            projectData.items[itemIdx].specification = val;
+        }
+
+        function addRowToPage(itemIdx, pageIdx) {
+            projectData.items[itemIdx].pages[pageIdx].measurements.push({
+                description: "",
+                nos_1: 1,
+                operator: "x",
+                nos_2: 1,
+                length: null,
+                breadth: null,
+                depth: null,
+                depth_text: null,
+                depth_calc: null,
+                direct_qty: null
+            });
+            renderItemRows(itemIdx);
+            if (typeof saveDraft === "function") saveDraft();
+            if (typeof updateReviewPanel === "function") updateReviewPanel();
+        }
+
+        function addPageToItem(itemIdx) {
+            const currentPages = projectData.items[itemIdx].pages.length;
+            projectData.items[itemIdx].pages.push({
+                page_name: `Page ${currentPages + 1}`,
+                measurements: []
+            });
+            renderItemRows(itemIdx);
+        }
+
+        function addNewItem() {
+            const nextSl = projectData.items.length + 1;
+            projectData.items.push({
+                sl_no: nextSl,
+                title: `Item ${nextSl}`,
+                specification: `Specification for Item ${nextSl}`,
+                pages: [
+                    {
+                        page_name: `Page 1`,
+                        measurements: []
+                    }
+                ]
+            });
+            renderItems();
+        }
+
+        function deleteItem(itemIdx) {
+            if (confirm("Are you sure you want to delete this Item?")) {
+                projectData.items.splice(itemIdx, 1);
+                renderItems();
+            }
+        }
+
+        function deleteRow(itemIdx, pageIdx, rowIdx) {
+            projectData.items[itemIdx].pages[pageIdx].measurements.splice(rowIdx, 1);
+            renderItemRows(itemIdx);
+        }
+
+        // Export directly to Excel via API
+        async function exportToExcel() {
+            // Update Header from inputs
+            projectData.header.corporation = document.getElementById('corpInput').value;
+            projectData.header.zone = document.getElementById('zoneInput').value;
+            projectData.header.work_name = document.getElementById('workNameInput').value;
+
+            try {
+                const response = await fetch('/api/v1/export-excel', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(projectData)
+                });
+
+                if (!response.ok) {
+                    const err = await response.json();
+                    throw new Error(err.detail || "Export failed");
+                }
+
+                const blob = await response.blob();
+                const url = window.URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                const safeName = projectData.header.work_name.replace(/[^a-zA-Z0-9_-]/g, "_");
+                a.download = `${safeName}_Audited.xlsx`;
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+                window.URL.revokeObjectURL(url);
+            } catch (e) {
+                alert("Export error: " + e.message);
+            }
+        }
+
+        // Auto load on init
+        // Initialisation is handled by app.js, which adds draft saving,
+        // safer formula parsing and the finishing controls.
+    </script>
+
+    <!-- Mobile Quick Action Bar -->
+    <div id="mobileQuickBar" class="mobile-quick-bar">
+        <button class="btn btn-primary btn-sm" onclick="triggerMobileVoice()">🎤 Voice</button>
+        <button class="btn btn-secondary btn-sm" onclick="document.getElementById('measurementFile')?.click()">📷
+            Scan</button>
+        <button class="btn btn-success btn-sm" onclick="if (typeof addNewItem==='function') addNewItem()">+ Add
+            Item</button>
+        <button class="btn btn-secondary btn-sm" onclick="if (typeof undoLastChange==='function') undoLastChange()">↩️
+            Undo</button>
+    </div>
+
+    <!-- Bottom Embedded Browser & Gemini Attach Drawer -->
+    <div id="bottomBrowserBar"
+        style="position:fixed; bottom:12px; left:12px; z-index:9990; display:flex; gap:8px; align-items:center;">
+        <button id="toggleBrowserDrawerBtn" class="btn btn-primary btn-sm" onclick="toggleBottomBrowserDrawer()"
+            title="Show/Hide Embedded Browser & Gemini Attach">
+            🌐 Browser / Gemini
+        </button>
+    </div>
+
+    <div id="bottomBrowserDrawer"
+        style="display:none; position:fixed; bottom:0; left:0; right:0; height:42vh; min-height:260px; max-height:75vh; background:#ffffff; border-top:2px solid #2563eb; box-shadow:0 -8px 28px rgba(15,23,42,0.18); z-index:9995; flex-direction:column;">
+        <div
+            style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; padding:8px 12px; background:#f8fafc; border-bottom:1px solid #e2e8f0;">
+            <strong style="font-size:13px; color:#0f172a;">🌐 Embedded Browser &amp; Gemini Extract</strong>
+            <input id="browserUrlInput" type="text" value="https://gemini.google.com" placeholder="Enter URL..."
+                style="flex:1; min-width:180px; padding:5px 8px; border:1px solid #cbd5e1; border-radius:6px; font-size:12px;">
+            <button class="btn btn-secondary btn-sm" onclick="loadBrowserUrl()">Go</button>
+            <button class="btn btn-secondary btn-sm" onclick="openGeminiPopup()"
+                title="Open Gemini in a side window if iframe is blocked">↗ Open Gemini</button>
+            <label class="btn btn-primary btn-sm" style="cursor:pointer; margin:0;">
+                📎 Attach Image/PDF
+                <input id="drawerFileInput" type="file" accept="image/*,.pdf" multiple style="display:none;"
+                    onchange="handleDrawerFileAttach(this.files)">
+            </label>
+            <button class="btn btn-secondary btn-sm" onclick="openOutputFormatPrompt()"
+                title="Customize Output Format">⚙️ Format</button>
+            <button class="btn btn-danger btn-sm" onclick="toggleBottomBrowserDrawer(false)">✕ Hide</button>
+        </div>
+        <div
+            style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; padding:6px 12px; background:#f1f5f9; border-bottom:1px solid #cbd5e1; font-size:12px;">
+            <strong>📋 Bill Form &amp; CR Reconcile:</strong>
+            <label>Estimate (.xls/.xlsx): <input id="reconcileEstInput" type="file" accept=".xls,.xlsx"
+                    style="font-size:11px; max-width:170px;"></label>
+            <label>Bill Form (.xls/.xlsx): <input id="reconcileBillInput" type="file" accept=".xls,.xlsx"
+                    style="font-size:11px; max-width:170px;"></label>
+            <select id="reconcileAlignSelect" title="Table Alignment"
+                style="padding:3px 6px; border:1px solid #cbd5e1; border-radius:4px; font-size:11px;">
+                <option value="center" selected>Align: Center</option>
+                <option value="right">Align: Right</option>
+                <option value="left">Align: Left</option>
+            </select>
+            <select id="reconcileRoundSelect" title="Rounding Mode"
+                style="padding:3px 6px; border:1px solid #cbd5e1; border-radius:4px; font-size:11px;">
+                <option value="rounddown" selected>ROUNDDOWN</option>
+                <option value="round">ROUND</option>
+                <option value="roundup">ROUNDUP</option>
+            </select>
+            <button class="btn btn-primary btn-sm" onclick="runBillFormReconcile(false)">✅ Verified Export</button>
+            <button class="btn btn-secondary btn-sm" onclick="runBillFormReconcile(true)">📄 Draft Export</button>
+        </div>
+        <div id="mappingReviewBox"
+            style="display:none; padding:8px 12px; background:#fffbeb; border-bottom:1px solid #fde68a; font-size:12px; max-height:140px; overflow-y:auto;">
+        </div>
+        <div id="drawerStatusBanner"
+            style="display:none; padding:6px 12px; font-size:12px; background:#eff6ff; color:#1e40af; border-bottom:1px solid #bfdbfe;">
+        </div>
+        <iframe id="embeddedBrowserFrame" src="about:blank" style="flex:1; width:100%; border:none; background:#fff;"
+            sandbox="allow-scripts allow-same-origin allow-forms allow-popups"></iframe>
+    </div>
+
+    <script src="/static/app.js"></script>
+</body>
+
+</html>

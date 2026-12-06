@@ -1,0 +1,18 @@
+services:
+  - type: web
+    name: mbook-builder-api
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/v1/health
+    envVars:
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: DEEPSEEK_API_KEY
+        sync: false
+      - key: MBOOK_API_TOKEN
+        generateValue: true
+      - key: MBOOK_REQUIRE_AUTH
+        value: "1"
+      - key: MBOOK_ALLOWED_ORIGINS
+        value: https://m-book-builder.web.app,https://m-book-builder.firebaseapp.com

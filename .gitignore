@@ -1,0 +1,12 @@
+__pycache__/
+*.py[cod]
+*.xls
+*.xlsx
+*.pdf
+.env
+.env.*
+*.log
+sample_project.json
+saved_templates.json
+profiles_*.json
+output_*

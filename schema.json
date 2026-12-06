@@ -1,0 +1,63 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "MBookProject",
+  "description": "Civil M-Book and official working-sheet data model",
+  "type": "object",
+  "required": ["header", "items"],
+  "additionalProperties": false,
+  "properties": {
+    "header": {
+      "type": "object",
+      "required": ["corporation", "zone", "work_name"],
+      "properties": {
+        "corporation": {"type": "string", "minLength": 1},
+        "zone": {"type": "string"},
+        "work_name": {"type": "string", "minLength": 1},
+        "sheet_title": {"type": "string", "default": "Working Sheet"}
+      }
+    },
+    "items": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["sl_no", "specification", "pages"],
+        "properties": {
+          "sl_no": {"type": "integer", "minimum": 1},
+          "title": {"type": "string"},
+          "specification": {"type": "string", "minLength": 1},
+          "rate": {"type": ["number", "null"]},
+          "pages": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["measurements"],
+              "properties": {
+                "page_name": {"type": ["string", "null"]},
+                "measurements": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": ["description"],
+                    "properties": {
+                      "description": {"type": "string"},
+                      "nos_1": {"type": ["number", "null"]},
+                      "operator": {"type": ["string", "null"]},
+                      "nos_2": {"type": ["number", "null"]},
+                      "length": {"type": ["number", "null"]},
+                      "breadth": {"type": ["number", "null"]},
+                      "depth": {"type": ["number", "null"]},
+                      "depth_text": {"type": ["string", "null"]},
+                      "depth_calc": {"type": ["string", "null"]},
+                      "direct_qty": {"type": ["number", "null"]}
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
