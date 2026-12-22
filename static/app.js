@@ -3065,8 +3065,15 @@ let _simpleStatusSeq = 0;
 
 async function refreshSimpleStatusPill() {
     const pill = document.getElementById("simpleStatusPill");
-    const textEl = document.getElementById("simpleStatusText");
-    const dot = document.getElementById("simpleStatusDot");
+    let textEl = document.getElementById("simpleStatusText");
+    let dot = document.getElementById("simpleStatusDot");
+    if (pill && (!textEl || !dot)) {
+        // Some Android wrappers replace the pill's content with plain text; rebuild
+        // the status row so provider/key state is always shown clearly.
+        pill.innerHTML = '<span id="simpleStatusDot" style="width:9px;height:9px;border-radius:50%;background:#94a3b8;flex:0 0 auto;"></span><span id="simpleStatusText" aria-live="polite" style="flex:1;line-height:1.4;">Checking server…</span><span aria-hidden="true" style="opacity:0.55;font-size:0.95rem;">⚙️</span>';
+        textEl = document.getElementById("simpleStatusText");
+        dot = document.getElementById("simpleStatusDot");
+    }
     if (!pill || !textEl || !dot) return;
     const seq = ++_simpleStatusSeq;
     const tamil = currentLanguage === "ta";
@@ -3118,7 +3125,7 @@ function autoGrowSimpleInput() {
     const box = document.getElementById("simpleInstructionInput");
     if (!box) return;
     box.style.height = "auto";
-    box.style.height = `${Math.min(Math.max(box.scrollHeight, 34), 110)}px`;
+    box.style.height = `${Math.min(Math.max(box.scrollHeight, 38), 110)}px`;
 }
 
 function useSimpleQuickPrompt(text) {
@@ -3136,6 +3143,15 @@ function clearSimpleFiles() {
     const scanInput = document.getElementById("simpleScanInput");
     if (scanInput) scanInput.value = "";
     simpleSelectedFiles = [];
+    renderSimpleSelectedFiles(simpleSelectedFiles);
+}
+
+function removeSimpleFile(index) {
+    const idx = Number(index);
+    if (!Number.isInteger(idx) || idx < 0 || idx >= simpleSelectedFiles.length) return;
+    simpleSelectedFiles.splice(idx, 1);
+    const inp = document.getElementById("simpleFileInput");
+    if (inp && simpleSelectedFiles.length === 0) inp.value = "";
     renderSimpleSelectedFiles(simpleSelectedFiles);
 }
 
@@ -3158,15 +3174,22 @@ function handleSimpleFileInputChange(fileList) {
     // Picker cancellation may surface as an empty change in some hosts. It must
     // preserve the current authoritative selection; Clear is the explicit reset.
     if (!files.length) return;
-    // Retain a complementary source/template when using two picker sessions.
-    if (files.length === 1 && simpleSelectedFiles.length === 1) {
-        const pair = [simpleSelectedFiles[0], files[0]];
-        if (pair.some(f => /[.]pdf$/i.test(f.name)) && pair.some(f => /[.]xlsx?$/i.test(f.name))) {
-            adoptSimpleSelectedFiles(pair);
-            return;
-        }
+    if (!simpleSelectedFiles.length) {
+        adoptSimpleSelectedFiles(files);
+        return;
     }
-    adoptSimpleSelectedFiles(files);
+    // Multiple picker sessions accumulate into one multi-project batch; ignore
+    // exact duplicates so re-selecting the same file does not create copies.
+    const stamp = (f) => `${f.name || ""}|${f.size || 0}|${f.lastModified || 0}`;
+    const seen = new Set(simpleSelectedFiles.map(stamp));
+    const merged = simpleSelectedFiles.slice();
+    for (const file of files) {
+        const key = stamp(file);
+        if (seen.has(key)) continue;
+        seen.add(key);
+        merged.push(file);
+    }
+    adoptSimpleSelectedFiles(merged);
 }
 
 function adoptSimpleScanFiles(fileList) {
@@ -3200,6 +3223,7 @@ function _simpleFileComboHint(files) {
         return name.slice(dot).toLowerCase();
     };
     const allowed = new Set([".xlsx", ".xls", ".pdf", ".jpg", ".jpeg", ".png", ".webp"]);
+    const maxFiles = 20;
     const exts = files.map(extOf);
     const excel = exts.filter(e => e === ".xlsx" || e === ".xls").length;
     const pdf = exts.filter(e => e === ".pdf").length;
@@ -3215,10 +3239,18 @@ function _simpleFileComboHint(files) {
                 : `⚠️ Unsupported file(s): ${names}. Use only .xlsx, .xls, .pdf, .jpg, .jpeg, .png, or .webp.`,
         };
     }
+    if (files.length > maxFiles) {
+        return {
+            ok: false,
+            text: ta
+                ? `⚠️ ஒரு செய்திக்கு அதிகபட்சம் ${maxFiles} கோப்புகள் மட்டுமே. சில கோப்புகளை நீக்கி மீண்டும் முயற்சிக்கவும்.`
+                : `⚠️ Maximum ${maxFiles} files per message. Remove some files and try again.`,
+        };
+    }
     if (excel === 1 && pdf === 1 && img === 0 && files.length === 2) {
         return { ok: true, text: ta ? "✅ PDF Source + Excel Reference → VERIFIED / DRAFT (.xlsx) — Settings-ல் Gemini/DeepSeek API Key தேவை" : "✅ PDF Source + Excel Reference → VERIFIED / DRAFT (.xlsx) — add Gemini/DeepSeek API Key in Settings" };
     }
-    if (excel === 2 && files.length === 2) {
+    if (excel === 2 && pdf === 0 && img === 0 && files.length === 2) {
         return { ok: true, text: ta ? "ℹ️ Estimate + Bill Form → reconciled Excel" : "ℹ️ Estimate + Bill Form → reconciled Excel" };
     }
     if (excel === 1 && files.length === 1) {
@@ -3230,11 +3262,23 @@ function _simpleFileComboHint(files) {
     if (excel === 0 && pdf === 1 && files.length === 1) {
         return { ok: true, text: ta ? "ℹ️ PDF extraction → new .xlsx output (text PDF: DeepSeek / scanned PDF: Gemini Key)" : "ℹ️ PDF extraction → new .xlsx output (text PDF: DeepSeek / scanned PDF: Gemini Key)" };
     }
+    if (files.length >= 2) {
+        const partsEn = [];
+        if (excel) partsEn.push(`${excel} Excel`);
+        if (pdf) partsEn.push(`${pdf} PDF`);
+        if (img) partsEn.push(`${img} image${img > 1 ? "s" : ""}`);
+        return {
+            ok: true,
+            text: ta
+                ? `✅ Multi-project batch (${excel} Excel, ${pdf} PDF, ${img} படம்) → ஒரே Excel workbook. AI key: project-wise data தாள்கள்; Local Backend: data copy workbook.`
+                : `✅ Multi-project batch (${partsEn.join(", ")}) → one combined Excel workbook. With an AI key, source data is extracted into project-wise sheets; Local Backend creates a data workbook.`,
+        };
+    }
     return {
         ok: false,
         text: ta
-            ? "⚠️ சரியான இணைப்பு: 1 Excel / 2 Excel (Estimate + Bill Form) / 1 PDF / 1 படம் (JPG, PNG, WEBP) / 1 PDF Source + 1 Excel Reference."
-            : "⚠️ Valid attachments: 1 Excel, 2 Excel (Estimate + Bill Form), 1 PDF, 1 image (JPG/PNG/WEBP), or 1 PDF Source + 1 Excel Reference.",
+            ? "⚠️ சரியான இணைப்பு: Excel / PDF / படம் (JPG, PNG, WEBP) — ஒன்று அல்லது பல கோப்புகள் (அதிகபட்சம் 20)."
+            : "⚠️ Valid attachments: Excel, PDF, or images (JPG/PNG/WEBP) — one or multiple files (maximum 20).",
     };
 }
 
@@ -3249,9 +3293,9 @@ function renderSimpleSelectedFiles(fileList) {
     }
     host.hidden = false;
     const hint = _simpleFileComboHint(files);
-    host.innerHTML = files.map(f => `<span style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:999px;padding:3px 9px;">📄 ${escapeHtml(f.name)} (${Math.max(1, Math.round(f.size / 1024))} KB)</span>`).join("") +
-        `<button type="button" onclick="clearSimpleFiles()" style="border:none;background:none;color:#dc2626;cursor:pointer;font-weight:700;">✕</button>` +
-        `<div style="flex-basis:100%;font-size:0.76rem;color:${hint.ok ? "#0f766e" : "#b45309"};">${escapeHtml(hint.text)}</div>`;
+    host.innerHTML = files.map((f, i) => `<span style="display:inline-flex;align-items:center;gap:5px;background:#eff6ff;border:1px solid #bfdbfe;border-radius:999px;padding:5px 6px 5px 10px;font-size:0.84rem;line-height:1.35;max-width:100%;"><span style="overflow-wrap:anywhere;">📄 ${escapeHtml(f.name)} (${Math.max(1, Math.round(f.size / 1024))} KB)</span><button type="button" onclick="removeSimpleFile(${i})" aria-label="Remove ${escapeHtml(f.name)}" style="border:none;background:#dbeafe;color:#1e3a8a;cursor:pointer;font-weight:800;border-radius:999px;width:22px;height:22px;line-height:1;flex:0 0 auto;">✕</button></span>`).join("") +
+        (files.length > 1 ? `<button type="button" onclick="clearSimpleFiles()" aria-label="Remove all attached files" style="border:none;background:#fee2e2;color:#b91c1c;cursor:pointer;font-weight:800;border-radius:999px;padding:5px 10px;font-size:0.82rem;">✕ Clear all</button>` : "") +
+        `<div style="flex-basis:100%;font-size:0.8rem;line-height:1.45;margin-top:2px;color:${hint.ok ? "#0f766e" : "#b45309"};">${escapeHtml(hint.text)}</div>`;
 }
 
 /* Simple Mode: persisted chat thread + last output restore */
@@ -3308,11 +3352,11 @@ function simpleRenderChatMessage(msg) {
     const bubble = document.createElement("div");
     bubble.dataset.simpleMsg = "1";
     if (msg.role === "user") {
-        bubble.style.cssText = "align-self:flex-end;max-width:88%;background:#1e3a8a;color:#ffffff;border-radius:16px 16px 4px 16px;padding:10px 14px;font-size:0.92rem;white-space:pre-wrap;";
+        bubble.style.cssText = "align-self:flex-end;max-width:88%;background:#1e3a8a;color:#ffffff;border-radius:16px 16px 4px 16px;padding:11px 14px;font-size:0.96rem;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere;";
         const files = Array.isArray(msg.files) ? msg.files : [];
         if (files.length) {
             const tags = document.createElement("div");
-            tags.style.cssText = "font-size:0.78rem;opacity:0.9;margin-bottom:4px;";
+            tags.style.cssText = "font-size:0.82rem;opacity:0.92;margin-bottom:5px;line-height:1.45;";
             tags.textContent = files.map(name => `📎 ${name}`).join("  ");
             bubble.appendChild(tags);
         }
@@ -3320,20 +3364,20 @@ function simpleRenderChatMessage(msg) {
         txt.textContent = msg.text || "Analyze attached file(s)";
         bubble.appendChild(txt);
     } else {
-        bubble.style.cssText = "align-self:flex-start;max-width:94%;background:#ffffff;border:1px solid #e2e8f0;border-radius:18px 18px 18px 4px;padding:14px 16px;box-shadow:0 1px 3px rgba(15,23,42,0.04);";
+        bubble.style.cssText = "align-self:flex-start;max-width:94%;background:#ffffff;border:1px solid #e2e8f0;border-radius:18px 18px 18px 4px;padding:15px 17px;box-shadow:0 1px 3px rgba(15,23,42,0.04);";
         const title = document.createElement("div");
-        title.style.cssText = "font-weight:700;font-size:0.85rem;color:#1e3a8a;margin-bottom:4px;";
+        title.style.cssText = "font-weight:800;font-size:1.04rem;color:#1e3a8a;margin-bottom:6px;line-height:1.35;";
         title.textContent = "M-Book AI";
         bubble.appendChild(title);
         if (msg.badge) {
             const badgeEl = document.createElement("div");
-            badgeEl.style.cssText = "font-weight:700;font-size:0.9rem;margin-bottom:6px;";
+            badgeEl.style.cssText = "font-weight:700;font-size:0.95rem;margin-bottom:7px;line-height:1.4;";
             badgeEl.textContent = msg.badge;
             if (msg.badgeColor) badgeEl.style.color = msg.badgeColor;
             bubble.appendChild(badgeEl);
         }
         const body = document.createElement("div");
-        body.style.cssText = "font-size:0.9rem;white-space:pre-wrap;color:#1e293b;line-height:1.55;";
+        body.style.cssText = "font-size:0.96rem;white-space:pre-wrap;color:#1e293b;line-height:1.62;overflow-wrap:anywhere;";
         body.textContent = msg.text || "";
         bubble.appendChild(body);
         if (msg.outputId) {
@@ -3688,7 +3732,8 @@ async function runSimpleModeProcess() {
     if (btn) btn.disabled = true;
 
     const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 180000);
+    const timeoutMinutes = files.length > 1 ? 10 : 3;
+    const timeoutId = setTimeout(() => controller.abort(), timeoutMinutes * 60000);
     try {
         const form = new FormData();
         files.forEach(f => form.append("files", f));
@@ -3753,8 +3798,8 @@ async function runSimpleModeProcess() {
         let errText;
         if (err && err.name === "AbortError") {
             errText = currentLanguage === "ta"
-                ? "செயலாக்கம் 3 நிமிடங்களுக்கு மேல் ஆனதால் நிறுத்தப்பட்டது. சிறிய கோப்புடன் மீண்டும் முயற்சிக்கவும்."
-                : "Request timed out after 3 minutes. Please retry or split very large files.";
+                ? `செயலாக்கம் ${timeoutMinutes} நிமிடங்களுக்கு மேல் ஆனதால் நிறுத்தப்பட்டது. மீண்டும் முயற்சிக்கவும் அல்லது கோப்புகளைச் சிறியதாகப் பிரிக்கவும்.`
+                : `Request timed out after ${timeoutMinutes} minutes. Please retry or split very large files.`;
         } else if (err && err.name === "TypeError") {
             errText = currentLanguage === "ta"
                 ? "சர்வருடன் இணைக்க முடியவில்லை. Backend இயங்குகிறதா என்று சரிபார்த்து மீண்டும் முயற்சிக்கவும்."

@@ -1130,6 +1130,10 @@ class MBookProductionTests(unittest.TestCase):
             {"name": "mixed_pdf_image", "lang": "en", "files": [{"name": "src.pdf", "type": ""}, {"name": "scan.jpg", "type": ""}]},
             {"name": "two_images", "lang": "en", "files": [{"name": "a.png", "type": ""}, {"name": "b.webp", "type": ""}]},
             {"name": "three_excel", "lang": "en", "files": [{"name": "a.xlsx", "type": ""}, {"name": "b.xlsx", "type": ""}, {"name": "c.xlsx", "type": ""}]},
+            {"name": "two_pdf", "lang": "en", "files": [{"name": "a.pdf", "type": ""}, {"name": "b.pdf", "type": ""}]},
+            {"name": "two_pdf_two_excel", "lang": "en", "files": [{"name": "p1.pdf", "type": ""}, {"name": "p2.pdf", "type": ""}, {"name": "e1.xlsx", "type": ""}, {"name": "e2.xls", "type": ""}]},
+            {"name": "twenty_files_valid", "lang": "en", "files": [{"name": f"f{i}.xlsx", "type": ""} for i in range(20)]},
+            {"name": "twenty_one_files", "lang": "en", "files": [{"name": f"f{i}.xlsx", "type": ""} for i in range(21)]},
             {"name": "gif_tamil", "lang": "ta", "files": [{"name": "scan.gif", "type": "image/gif"}]},
             {"name": "mixed_tamil", "lang": "ta", "files": [{"name": "ref.xlsx", "type": ""}, {"name": "scan.png", "type": ""}]},
         ]
@@ -1149,15 +1153,18 @@ class MBookProductionTests(unittest.TestCase):
 
         for name in ("one_excel", "two_excel", "one_pdf", "one_image_suffix_only", "pdf_excel",
                      "uppercase_excel", "uppercase_pdf", "uppercase_image", "uppercase_pdf_excel", "valid_image_ta",
-                     "hidden_pdf_valid", "leading_space_pdf_valid"):
+                     "hidden_pdf_valid", "leading_space_pdf_valid", "mixed_excel_image", "mixed_pdf_image",
+                     "two_images", "three_excel", "two_pdf", "two_pdf_two_excel", "twenty_files_valid", "mixed_tamil"):
             self.assertTrue(results[name]["ok"], f"{name} should be accepted: {results[name]}")
         self.assertIn("Image (JPG/PNG/WEBP)", results["one_image_suffix_only"]["text"])
         self.assertIn("படம்", results["valid_image_ta"]["text"])
+        for name in ("mixed_excel_image", "mixed_pdf_image", "two_images", "three_excel", "two_pdf",
+                     "two_pdf_two_excel", "twenty_files_valid", "mixed_tamil"):
+            self.assertIn("Multi-project", results[name]["text"], f"{name} should use multi-project batch hint")
 
         for name in ("gif_single", "gif_with_png_mime", "mime_only_image", "mime_only_pdf", "mixed_unsupported",
-                     "mixed_excel_image", "mixed_pdf_image", "two_images", "three_excel", "gif_tamil", "mixed_tamil",
-                     "bare_dotfile_pdf", "bare_dotfile_excel", "double_dot_pdf", "trailing_space_excel",
-                     "trailing_newline_pdf", "trailing_crlf_xlsx", "trailing_dot_file"):
+                     "twenty_one_files", "gif_tamil", "bare_dotfile_pdf", "bare_dotfile_excel", "double_dot_pdf",
+                     "trailing_space_excel", "trailing_newline_pdf", "trailing_crlf_xlsx", "trailing_dot_file"):
             self.assertFalse(results[name]["ok"], f"{name} should be rejected: {results[name]}")
         self.assertIn("scan.gif", results["gif_single"]["text"])
         self.assertIn("Unsupported file", results["gif_single"]["text"])
@@ -1165,11 +1172,9 @@ class MBookProductionTests(unittest.TestCase):
         self.assertIn("photo", results["mime_only_image"]["text"])
         self.assertIn("document", results["mime_only_pdf"]["text"])
         self.assertIn("scan.gif", results["mixed_unsupported"]["text"])
-        self.assertIn("1 image (JPG/PNG/WEBP)", results["mixed_excel_image"]["text"])
-        self.assertIn("PDF Source + 1 Excel Reference", results["mixed_pdf_image"]["text"])
+        self.assertIn("20", results["twenty_one_files"]["text"])
         self.assertIn("ஆதரவில்லாத", results["gif_tamil"]["text"])
         self.assertIn("scan.gif", results["gif_tamil"]["text"])
-        self.assertIn("படம்", results["mixed_tamil"]["text"])
         self.assertIn(".pdf", results["bare_dotfile_pdf"]["text"])
         self.assertIn(".xlsx", results["bare_dotfile_excel"]["text"])
         self.assertIn("..pdf", results["double_dot_pdf"]["text"])

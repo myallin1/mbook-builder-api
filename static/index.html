@@ -90,14 +90,17 @@
         }
 
         header h1 {
-            font-size: 1.25rem;
-            font-weight: 700;
-            letter-spacing: 0.5px;
+            font-size: 1.32rem;
+            font-weight: 800;
+            letter-spacing: 0.2px;
+            line-height: 1.25;
         }
 
         header p {
-            font-size: 0.85rem;
-            opacity: 0.9;
+            font-size: 0.88rem;
+            opacity: 0.92;
+            line-height: 1.4;
+            margin-top: 2px;
         }
 
         .container {
@@ -753,7 +756,7 @@
 
             html,
             body {
-                font-size: 14px;
+                font-size: 15px;
             }
 
             header {
@@ -761,7 +764,7 @@
             }
 
             header h1 {
-                font-size: 1.02rem;
+                font-size: 1.1rem;
             }
 
             header p {
@@ -806,6 +809,54 @@
         .icon-label { display:inline-flex; align-items:center; gap:7px; }
         .simple-icon-button .modern-icon { width:22px; height:22px; vertical-align:0; display:block; }
         [data-scanner-longpress], .simple-icon-button { -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; }
+
+        /* ===== Simple Mode typography & readability hierarchy ===== */
+        #simpleWorkspace { font-size: 0.95rem; line-height: 1.55; }
+        #simpleWorkspace .btn { font-size: 0.9rem; min-height: 40px; border-radius: 10px; }
+        #simpleWorkspace .btn-sm { font-size: 0.84rem; min-height: 36px; padding: 6px 11px; border-radius: 9px; }
+        #simpleWorkspace .form-group label { font-size: 0.86rem; font-weight: 700; color: #334155; line-height: 1.4; margin-bottom: 6px; }
+        #simpleWorkspace .form-control { font-size: 0.95rem; min-height: 42px; padding: 9px 11px; }
+        #simpleWorkspace .simple-settings-heading { font-size: 1.06rem; font-weight: 800; color: #0f172a; letter-spacing: -0.01em; line-height: 1.35; }
+        #simpleWorkspace .simple-helper-text { font-size: 0.82rem; line-height: 1.5; color: #64748b; }
+        #simpleStatusPill { min-height: 46px; padding: 10px 12px !important; border-radius: 12px !important; font-size: 0.88rem !important; }
+        #simpleStatusText { font-size: 0.88rem; font-weight: 600; line-height: 1.4; }
+        #simpleSettingsPanel { font-size: 0.92rem !important; line-height: 1.5; }
+        #simpleSettingsPanel strong { font-size: 1.06rem; font-weight: 800; color: #0f172a; }
+        #simpleSettingsPanel small, #simpleSettingsStatus, #simpleStorageInfo { font-size: 0.82rem !important; line-height: 1.5 !important; }
+        #simpleSettingsPanel .btn-sm { min-height: 38px; }
+        #simpleQuickGuide { margin: -2px 0 12px; padding: 10px 12px; background: #f0f9ff; border: 1px solid #bae6fd; border-radius: 12px; color: #0c4a6e; font-size: 0.88rem; line-height: 1.5; display: flex; gap: 8px; align-items: flex-start; }
+        #simpleQuickGuide .modern-icon { width: 18px; height: 18px; vertical-align: -3px; }
+        #simpleChatFeed { display: flex; flex-direction: column; gap: 14px !important; }
+        #simpleChatFeed [data-simple-msg="1"] { overflow-wrap: anywhere; word-break: break-word; }
+        #simpleQuickChips .btn { border-radius: 999px !important; font-size: 0.86rem !important; padding: 7px 11px !important; min-height: 36px; }
+        #simpleResultCard { border-radius: 16px !important; padding: 16px !important; }
+        #simpleResultBadge { font-size: 1rem !important; line-height: 1.4; font-weight: 800 !important; }
+        #simpleResultSummary { font-size: 0.95rem !important; line-height: 1.62 !important; overflow-wrap: anywhere; }
+        #simpleFileList { font-size: 0.84rem !important; gap: 8px !important; margin-bottom: 8px !important; }
+        #simpleVoiceHint { font-size: 0.8rem !important; line-height: 1.4; }
+        #simpleInstructionInput { font-size: 0.96rem; line-height: 1.5; color: #0f172a; }
+        #simpleInstructionInput::placeholder { color: #64748b; }
+        .simple-icon-button:disabled { opacity: .55; cursor: wait; }
+        #simpleWorkspace :focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
+
+        /* Match Android-injected Direct Book controls to the same readable type scale */
+        #simpleWorkspace #bookThreads { padding: 8px !important; gap: 6px !important; }
+        #simpleWorkspace #bookThreads > button,
+        #simpleWorkspace #bookThreads > select,
+        #simpleWorkspace .book-preview-action { font-family: var(--font-sans) !important; font-size: 0.84rem !important; font-weight: 600 !important; line-height: 1.25 !important; min-height: 40px !important; }
+        #simpleWorkspace #bookThreads > select:first-child { font-size: 0.86rem !important; }
+
+        @media (max-width: 640px) {
+            #simpleWorkspace { font-size: 0.95rem; }
+            #simpleSettingsPanel { padding: 12px !important; }
+            #simpleStatusPill { padding: 9px 10px !important; }
+            #simpleStatusText { font-size: 0.86rem; }
+            #simpleWorkspace .btn { font-size: 0.88rem; }
+            #simpleWorkspace .btn-sm { font-size: 0.86rem; min-height: 38px; }
+            #simpleQuickGuide { font-size: 0.86rem; padding: 9px 10px; }
+            #simpleResultSummary { font-size: 0.95rem !important; }
+            #simpleInstructionInput { font-size: 16px; }
+        }
     </style>
 </head>
 
@@ -850,16 +901,21 @@
             <button id="simpleStatusPill" type="button" onclick="toggleSimpleSettings()"
                 style="display:flex;align-items:center;gap:8px;width:100%;margin-bottom:12px;padding:8px 12px;border:1px solid #cbd5e1;border-radius:10px;background:#ffffff;color:#0f172a;font-size:0.82rem;text-align:left;cursor:pointer;"
                 title="API & Server Settings" aria-label="API & Server Settings">
-                <span id="simpleStatusDot" style="width:8px;height:8px;border-radius:50%;background:#94a3b8;flex:0 0 auto;"></span>
-                <span id="simpleStatusText" style="flex:1;line-height:1.35;">Checking server…</span>
-                <span aria-hidden="true" style="opacity:0.55;">⚙️</span>
+                <span id="simpleStatusDot" style="width:9px;height:9px;border-radius:50%;background:#94a3b8;flex:0 0 auto;"></span>
+                <span id="simpleStatusText" aria-live="polite" style="flex:1;line-height:1.4;">Checking server…</span>
+                <span aria-hidden="true" style="opacity:0.55;font-size:0.95rem;">⚙️</span>
             </button>
+            <div id="simpleQuickGuide">
+                <span aria-hidden="true">💡</span>
+                <span data-en="Quick start: 1) Attach one or more Excel / PDF / image files (multi-project supported)  2) Tap the status bar to choose Local Backend or add an API key  3) Type your request or tap a quick action below."
+                    data-ta="விரைவு தொடக்கம்: 1) ஒன்று அல்லது பல Excel / PDF / படக் கோப்புகளை இணைக்கவும் (multi-project ஆதரவு உண்டு)  2) Status பட்டியைத் தட்டி Local Backend தேர்வு செய்யவும் அல்லது API Key கொடுக்கவும்  3) உங்கள் தேவையை எழுதவும் அல்லது கீழே உள்ள Quick Action தட்டவும்.">Quick start: 1) Attach one or more Excel / PDF / image files (multi-project supported)  2) Tap the status bar to choose Local Backend or add an API key  3) Type your request or tap a quick action below.</span>
+            </div>
             <!-- Collapsible Session Settings -->
             <div id="simpleSettingsPanel" hidden
-                style="margin-bottom:14px;padding:14px;background:#ffffff;border:1px solid #cbd5e1;border-radius:12px;font-size:0.88rem;box-shadow:0 4px 12px rgba(15,23,42,0.06);">
+                style="margin-bottom:14px;padding:14px;background:#ffffff;border:1px solid #cbd5e1;border-radius:12px;font-size:0.92rem;box-shadow:0 4px 12px rgba(15,23,42,0.06);">
                 <div
                     style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:8px;flex-wrap:wrap;">
-                    <strong data-en="API & Server Settings" data-ta="API மற்றும் சர்வர் அமைப்புகள்">API &amp; Server
+                    <strong class="simple-settings-heading" data-en="API & Server Settings" data-ta="API மற்றும் சர்வர் அமைப்புகள்">API &amp; Server
                         Settings</strong>
                     <div style="display:flex;gap:6px;">
                         <button class="btn btn-secondary btn-sm" onclick="configureBackendApiUrl()"
@@ -934,23 +990,27 @@
             <div id="simpleChatFeed" style="display:flex;flex-direction:column;gap:12px;">
                 <div
                     style="align-self:flex-start;max-width:94%;background:#ffffff;border:1px solid #e2e8f0;border-radius:18px 18px 18px 4px;padding:14px 16px;box-shadow:0 1px 3px rgba(15,23,42,0.04);">
-                    <div style="font-weight:700;font-size:0.85rem;color:#1e3a8a;margin-bottom:4px;">M-Book AI</div>
-                    <div style="font-size:0.92rem;color:#1e293b;"
-                        data-en="Tap 📎 to attach an Excel or PDF, or pick a quick action below."
-                        data-ta="கீழே 📎 அழுத்தி Excel அல்லது PDF இணைக்கவும், அல்லது ஒரு விருப்பத்தைத் தட்டவும்.">
-                        Tap 📎 to attach an Excel or PDF, or pick a quick action below.
+                    <div style="font-weight:800;font-size:1.04rem;line-height:1.35;color:#1e3a8a;margin-bottom:6px;">M-Book AI</div>
+                    <div style="font-size:0.95rem;line-height:1.6;color:#1e293b;"
+                        data-en="Tap 📎 to attach one or more Excel / PDF files (multi-project supported), or pick a quick action below."
+                        data-ta="கீழே 📎 அழுத்தி ஒன்று அல்லது பல Excel / PDF கோப்புகளை இணைக்கவும் (multi-project ஆதரவு உண்டு), அல்லது ஒரு விருப்பத்தைத் தட்டவும்.">
+                        Tap 📎 to attach one or more Excel / PDF files (multi-project supported), or pick a quick action below.
                     </div>
-                    <div id="simpleQuickChips" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;">
+                    <div id="simpleQuickChips" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;">
                         <button type="button" class="btn btn-secondary btn-sm"
-                            style="border-radius:999px;font-size:0.78rem;padding:6px 10px;"
+                            style="border-radius:999px;font-size:0.84rem;padding:7px 11px;min-height:36px;"
+                            onclick="useSimpleQuickPrompt('Explain only: Understand this workbook and explain each sheet, work items, quantities, rates, formulas and totals without changing any cell.')"
+                            ><span class="icon-label"><svg class="modern-icon"><use href="#i-file"/></svg><span data-en="Explain Excel" data-ta="Excel விளக்கு">Explain Excel</span></span></button>
+                        <button type="button" class="btn btn-secondary btn-sm"
+                            style="border-radius:999px;font-size:0.84rem;padding:7px 11px;min-height:36px;"
                             onclick="useSimpleQuickPrompt('Analyze this Excel workbook, explain formulas clearly, and generate the output Excel.')"
                             ><span class="icon-label"><svg class="modern-icon"><use href="#i-chart"/></svg><span data-en="Analyze Excel" data-ta="Excel ஆய்வு">Analyze Excel</span></span></button>
                         <button type="button" class="btn btn-secondary btn-sm"
-                            style="border-radius:999px;font-size:0.78rem;padding:6px 10px;"
+                            style="border-radius:999px;font-size:0.84rem;padding:7px 11px;min-height:36px;"
                             onclick="useSimpleQuickPrompt('Reconcile Estimate and Bill Form and download the verified Excel.')"
                             ><span class="icon-label"><svg class="modern-icon"><use href="#i-reconcile"/></svg><span data-en="Reconcile Bill" data-ta="பில் இணைப்பு">Reconcile Bill</span></span></button>
                         <button type="button" class="btn btn-secondary btn-sm"
-                            style="border-radius:999px;font-size:0.78rem;padding:6px 10px;"
+                            style="border-radius:999px;font-size:0.84rem;padding:7px 11px;min-height:36px;"
                             onclick="useSimpleQuickPrompt('Extract all measurements and items from this PDF into Excel.')"
                             ><span class="icon-label"><svg class="modern-icon"><use href="#i-file"/></svg><span data-en="PDF to Excel" data-ta="PDF → Excel">PDF to Excel</span></span></button>
                     </div>
@@ -960,10 +1020,10 @@
             <!-- Active Output Result Bubble -->
             <div id="simpleResultCard" hidden
                 style="margin-top:12px;align-self:flex-start;background:#ffffff;border:1px solid #cbd5e1;border-radius:18px 18px 18px 4px;padding:14px 16px;box-shadow:0 2px 6px rgba(15,23,42,0.05);">
-                <div id="simpleResultBadge" style="font-weight:700;font-size:0.92rem;margin-bottom:6px;">Processing...
+                <div id="simpleResultBadge" style="font-weight:800;font-size:1rem;margin-bottom:6px;">Processing...
                 </div>
                 <div id="simpleResultSummary"
-                    style="font-size:0.9rem;white-space:pre-wrap;color:#1e293b;line-height:1.55;"></div>
+                    style="font-size:0.95rem;white-space:pre-wrap;color:#1e293b;line-height:1.62;"></div>
                 <div id="simpleDownloadWrap" hidden style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;">
                     <button id="simpleOpenOutputBtn" class="btn btn-secondary btn-sm"
                         onclick="openLastSimpleOutput()" data-en="Open"
@@ -987,14 +1047,14 @@
                 style="position:fixed;bottom:0;left:0;right:0;background:rgba(255,255,255,0.97);backdrop-filter:blur(8px);border-top:1px solid #e2e8f0;padding:10px 14px;z-index:95;">
                 <div style="max-width:780px;margin:0 auto;">
                     <div id="simpleFileList" hidden
-                        style="font-size:0.8rem;color:#1e3a8a;margin-bottom:6px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                        style="font-size:0.84rem;color:#1e3a8a;margin-bottom:8px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
                     </div>
                     <div id="simpleAttachMenu" hidden
                         style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;padding:8px 10px;background:#ffffff;border:1px solid #cbd5e1;border-radius:14px;box-shadow:0 4px 14px rgba(15,23,42,0.08);">
                         <button type="button" class="btn btn-secondary btn-sm" onclick="closeAttachMenu(); prepareSimpleFilePicker();"
                             style="border-radius:999px;"><span class="icon-label"><svg class="modern-icon"><use href="#i-file"/></svg>Files</span></button>
                     </div>
-                    <div id="simpleVoiceHint" style="font-size:0.76rem;color:#1e40af;margin-bottom:4px;"></div>
+                    <div id="simpleVoiceHint" style="font-size:0.8rem;line-height:1.4;color:#1e40af;margin-bottom:4px;"></div>
                     <div
                         style="display:flex;align-items:center;gap:8px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:24px;padding:5px 8px;">
                         <button id="simpleAttachBtn" type="button" class="simple-icon-button" onclick="openAttachMenu()" title="Attach file" aria-label="Attach file"

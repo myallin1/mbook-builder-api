@@ -513,6 +513,488 @@ async def _edit_excel_reference_only(upload: UploadFile, instruction: str, provi
     }
 
 
+def _pdf_page_subset_bytes(raw: bytes, start_page: int, end_page: int) -> bytes:
+    """Extract an inclusive 1-based page window from a PDF for chunked vision calls."""
+    from pypdf import PdfReader, PdfWriter
+    reader = PdfReader(BytesIO(raw))
+    writer = PdfWriter()
+    for idx in range(max(1, start_page), min(len(reader.pages), end_page) + 1):
+        writer.add_page(reader.pages[idx - 1])
+    out = BytesIO()
+    writer.write(out)
+    return out.getvalue()
+
+
+async def _run_multi_file_batch(
+    excel_files: list[UploadFile],
+    media_files: list[UploadFile],
+    instruction: str,
+    ai_provider: str,
+    model_pref: str,
+    ds_key: str,
+    gem_key: str,
+) -> dict[str, Any]:
+    """Combine multiple Excel/PDF/image attachments into one downloadable workbook.
+
+    Excel sheets are copied intact (values/formulas/layout) and PDF/image source
+    tables are extracted into separate project/source sheets. Existing single-file
+    and single-PDF+Excel flows keep their own reference-preserving pipelines.
+    """
+    from multi_file_batch import (
+        MAX_BATCH_FILES,
+        MAX_BATCH_PDF_PAGES,
+        build_batch_workbook,
+        normalize_batch_plan,
+        note_sheet_plan,
+        text_sheet_plan,
+    )
+
+    total_files = len(excel_files) + len(media_files)
+    if total_files > MAX_BATCH_FILES:
+        raise HTTPException(
+            status_code=422,
+            detail=f"Attach up to {MAX_BATCH_FILES} files at a time for multi-project extraction.",
+        )
+
+    instruction_text = (instruction or "").strip() or (
+        "Extract all structured data from every attached file into a clear Excel workbook. "
+        "Create one sheet per project or work name and keep all rows, quantities, rates and totals."
+    )
+
+    excel_items: list[dict[str, Any]] = []
+    for f in excel_files:
+        name = f.filename or "Workbook.xlsx"
+        raw = await _read_upload_limited(f, MAX_UPLOAD_BYTES, name)
+        excel_items.append({"name": name, "raw": raw})
+
+    media_items: list[dict[str, Any]] = []
+    total_pdf_pages = 0
+    for f in media_files:
+        name = f.filename or "Attachment"
+        suffix = Path(name).suffix.lower()
+        raw = await _read_upload_limited(f, 40 * 1024 * 1024, name)
+        if suffix == ".pdf" or (f.content_type or "").lower() == "application/pdf":
+            try:
+                text_pages, blank_pages, total_pages = _inspect_pdf_pages_strict(raw)
+            except Exception as exc:
+                media_items.append({
+                    "name": name, "kind": "unreadable", "raw": raw,
+                    "reason": f"Could not read PDF: {type(exc).__name__}: {exc}",
+                })
+                continue
+            total_pdf_pages += total_pages
+            if total_pdf_pages > MAX_BATCH_PDF_PAGES:
+                raise HTTPException(
+                    status_code=422,
+                    detail=f"Attached PDFs exceed {MAX_BATCH_PDF_PAGES} pages in one batch. Split them into smaller groups.",
+                )
+            media_items.append({
+                "name": name, "kind": "pdf", "raw": raw,
+                "text_pages": text_pages, "blank_pages": blank_pages, "total_pages": total_pages,
+            })
+        else:
+            media_items.append({"name": name, "kind": "image", "raw": raw, "mime": (f.content_type or "").strip()})
+
+    plan_sheets: list[dict[str, Any]] = []
+    manifest_media: list[dict[str, Any]] = []
+    warnings: list[str] = []
+    unresolved_all: list[dict[str, Any]] = []
+    summaries_en: list[str] = []
+    summaries_ta: list[str] = []
+    provider_label = "Built-in Multi-file Engine"
+
+    if ai_provider == "builtin":
+        for item in media_items:
+            if item["kind"] == "unreadable":
+                plan_sheets.append(note_sheet_plan(item["name"], "Unreadable file", item.get("reason", "Could not read file.")))
+                warnings.append(f"{item['name']}: {item.get('reason', 'Could not read file.')}")
+                manifest_media.append({
+                    "name": item["name"], "type": "PDF (unreadable)",
+                    "details": item.get("reason", "Could not read file."),
+                    "status": "Skipped with note",
+                })
+                continue
+            if item["kind"] == "pdf":
+                if item["text_pages"]:
+                    plan_sheets.append(text_sheet_plan(item["name"], item["text_pages"]))
+                    manifest_media.append({
+                        "name": item["name"], "type": "PDF",
+                        "details": f"{item['total_pages']} page(s); offline text extraction",
+                        "status": "Text sheet created",
+                    })
+                else:
+                    plan_sheets.append(note_sheet_plan(
+                        item["name"], "Scanned PDF",
+                        "No selectable text found. Select DeepSeek Flash or Google Gemini for OCR/data extraction.",
+                    ))
+                    warnings.append(f"{item['name']}: scanned/image-only PDF needs DeepSeek Flash or Gemini for extraction.")
+                    manifest_media.append({
+                        "name": item["name"], "type": "PDF (scanned)",
+                        "details": f"{item['total_pages']} page(s); no text layer",
+                        "status": "Vision AI required",
+                    })
+            else:
+                plan_sheets.append(note_sheet_plan(
+                    item["name"], "Image",
+                    "Image OCR needs DeepSeek Flash or Google Gemini. The image was not transcribed offline.",
+                ))
+                warnings.append(f"{item['name']}: image OCR needs DeepSeek Flash or Gemini.")
+                manifest_media.append({
+                    "name": item["name"], "type": "Image",
+                    "details": "Offline runtime cannot OCR images",
+                    "status": "Vision AI required",
+                })
+        summary_en = (
+            f"Combined {len(excel_items)} Excel file(s) and {len(media_items)} PDF/image file(s) using Local Backend. "
+            "Excel sheets were copied intact; PDF text was saved into per-file sheets."
+        )
+        summary_ta = (
+            f"{len(excel_items)} Excel மற்றும் {len(media_items)} PDF/படம் கோப்புகள் Local Backend மூலம் ஒரே Excel ஆக இணைக்கப்பட்டன. "
+            "Excel தாள்கள் அப்படியே நகலெடுக்கப்பட்டன; PDF உரை தனித்தனி தாள்களில் சேமிக்கப்பட்டது."
+        )
+        out_bytes, out_name, stats = build_batch_workbook(
+            excel_files=excel_items,
+            plan_sheets=plan_sheets,
+            media_manifest=manifest_media,
+            summary_en=summary_en,
+            summary_ta=summary_ta,
+            warnings=warnings,
+            unresolved=unresolved_all,
+            provider_label="Local Backend (offline multi-file)",
+            instruction=instruction_text,
+        )
+        return {
+            "status": "completed",
+            "mode": "multi_batch_local",
+            "verification_status": "DRAFT",
+            "filename": out_name,
+            "file_base64": base64.b64encode(out_bytes).decode("ascii"),
+            "provider": "Built-in Multi-file Engine",
+            "summary_ta": f"'{out_name}' தயார். {summary_ta}",
+            "summary_en": f"'{out_name}' ready. {summary_en}",
+            "details": stats,
+        }
+
+    if ai_provider == "deepseek":
+        if not ds_key:
+            raise HTTPException(status_code=503, detail="DeepSeek API Key is required for the selected DeepSeek provider.")
+        if model_pref == "deepseek-reasoner":
+            ds_model = "deepseek-v4-pro"
+        elif model_pref == "deepseek-chat":
+            ds_model = "deepseek-flash"
+        elif model_pref.startswith("deepseek-"):
+            ds_model = model_pref
+        else:
+            ds_model = "deepseek-flash"
+        provider_label = f"DeepSeek ({ds_model})"
+        needs_vision = any(
+            (i["kind"] == "image") or (i["kind"] == "pdf" and i["blank_pages"]) for i in media_items
+        )
+        if needs_vision and ds_model != "deepseek-flash":
+            raise HTTPException(
+                status_code=422,
+                detail="Scanned PDF pages or images in a multi-file batch require DeepSeek Flash. Select DeepSeek Flash in Settings.",
+            )
+    else:
+        if not gem_key:
+            raise HTTPException(status_code=503, detail="Gemini API Key is required for the selected Google Gemini provider.")
+        gem_model = model_pref if model_pref.startswith("gemini-") else "gemini-2.5-flash"
+        provider_label = f"Gemini ({gem_model})"
+
+    if media_items:
+        quota_ok, quota_msg = check_ai_quota()
+        if not quota_ok:
+            raise HTTPException(status_code=429, detail=quota_msg)
+
+    def _batch_prompt(file_label: str, page_label: str, text_block: str) -> str:
+        return (
+            "You are a civil engineering data extraction assistant. Extract structured data from the attached source "
+            "according to the user's instruction.\n"
+            "Return STRICT JSON ONLY with keys:\n"
+            "- summary_en (string)\n"
+            "- summary_ta (string)\n"
+            "- sheets (array of {name, headers, rows, notes})\n"
+            "- unresolved (array of {source_file, source_page, reason})\n"
+            "Rules:\n"
+            "- Use only data visible in the source; never invent or guess missing numbers.\n"
+            "- Keep all rows and projects from the source; do not drop or merge unrelated rows.\n"
+            "- If the source contains multiple projects or work names, create a separate sheet for each project.\n"
+            "- headers is an array of column names; rows is an array of arrays with scalar values (numbers as numbers).\n"
+            "- Excel formulas are allowed only when explicitly requested and must start with = and use real cell references.\n"
+            "- Never output executable code, Python or macros.\n"
+            "- Put unreadable or ambiguous data in unresolved with file and page.\n"
+            f"User instruction: {instruction_text}\n"
+            f"SOURCE FILE: {file_label}\n"
+            f"PAGES: {page_label}\n"
+            f"SOURCE TEXT:\n{text_block or '(no selectable text; use the attached page images)'}"
+        )
+
+    async def _call_deepseek_json(prompt: str, vision_parts: list[dict[str, Any]]) -> tuple[dict[str, Any] | None, str]:
+        content: Any = (
+            [{"type": "text", "text": prompt}] + vision_parts if vision_parts else prompt
+        )
+        payload: dict[str, Any] = {
+            "model": ds_model,
+            "messages": [{"role": "user", "content": content}],
+            "thinking": {"type": "enabled" if ds_model == "deepseek-v4-pro" else "disabled"},
+            "reasoning_effort": "high" if ds_model == "deepseek-v4-pro" else "none",
+        }
+        if ds_model == "deepseek-flash":
+            payload["response_format"] = {"type": "json_object"}
+            payload["temperature"] = 0
+        try:
+            async with make_async_client(timeout=120) as client:
+                resp = await client.post(
+                    "https://api.deepseek.com/chat/completions",
+                    headers={"Authorization": f"Bearer {ds_key}"},
+                    json=payload,
+                )
+            resp.raise_for_status()
+            raw_txt = resp.json()["choices"][0]["message"]["content"]
+            parsed = _parse_json_block(raw_txt)
+            record_ai_usage("deepseek", "multi_batch", ok=True)
+            return (parsed if isinstance(parsed, dict) else None), ("" if isinstance(parsed, dict) else "DeepSeek returned an invalid plan")
+        except httpx.HTTPStatusError as exc:
+            record_ai_usage("deepseek", "multi_batch", ok=False, quota_exceeded=(exc.response.status_code == 429))
+            return None, f"DeepSeek HTTP {exc.response.status_code}"
+        except httpx.HTTPError:
+            record_ai_usage("deepseek", "multi_batch", ok=False)
+            return None, "Could not reach DeepSeek"
+        except (ValueError, KeyError, IndexError, TypeError):
+            record_ai_usage("deepseek", "multi_batch", ok=False)
+            return None, "DeepSeek returned an unexpected response format"
+
+    async def _call_gemini_json(prompt: str, inline_parts: list[dict[str, Any]]) -> tuple[dict[str, Any] | None, str]:
+        parts: list[dict[str, Any]] = [{"text": prompt}] + inline_parts
+        payload = {
+            "contents": [{"parts": parts}],
+            "generationConfig": {"response_mime_type": "application/json", "temperature": 0},
+        }
+        try:
+            async with make_async_client(timeout=120) as client:
+                resp = await client.post(
+                    f"https://generativelanguage.googleapis.com/v1beta/models/{gem_model}:generateContent",
+                    params={"key": gem_key},
+                    json=payload,
+                )
+            resp.raise_for_status()
+            raw_txt = resp.json()["candidates"][0]["content"]["parts"][0]["text"]
+            parsed = _parse_json_block(raw_txt)
+            record_ai_usage("gemini", "multi_batch", ok=True)
+            return (parsed if isinstance(parsed, dict) else None), ("" if isinstance(parsed, dict) else "Gemini returned an invalid plan")
+        except httpx.HTTPStatusError as exc:
+            record_ai_usage("gemini", "multi_batch", ok=False, quota_exceeded=(exc.response.status_code == 429))
+            return None, f"Gemini HTTP {exc.response.status_code}"
+        except httpx.HTTPError:
+            record_ai_usage("gemini", "multi_batch", ok=False)
+            return None, "Could not reach Gemini"
+        except (ValueError, KeyError, IndexError, TypeError):
+            record_ai_usage("gemini", "multi_batch", ok=False)
+            return None, "Gemini returned an unexpected response format"
+
+    def _collect_plan(parsed: dict[str, Any] | None, default_name: str, file_name: str, label: str) -> bool:
+        if not parsed:
+            return False
+        try:
+            normalized = normalize_batch_plan(parsed, default_name=default_name)
+        except ValueError as exc:
+            warnings.append(f"{label}: AI plan could not be used ({exc}); deterministic fallback applied.")
+            return False
+        if normalized["summary_en"]:
+            summaries_en.append(normalized["summary_en"])
+        if normalized["summary_ta"]:
+            summaries_ta.append(normalized["summary_ta"])
+        unresolved_all.extend(normalized["unresolved"])
+        for sheet in normalized["sheets"]:
+            sheet["source_file"] = file_name
+            existing = next((
+                s for s in plan_sheets
+                if s.get("source_file") == file_name
+                and str(s.get("name", "")).strip().lower() == str(sheet.get("name", "")).strip().lower()
+                and list(s.get("headers") or []) == list(sheet.get("headers") or [])
+            ), None)
+            if existing:
+                existing["rows"].extend(sheet.get("rows") or [])
+                if sheet.get("notes"):
+                    existing["notes"] = (existing.get("notes") or "") + "\n" + sheet["notes"]
+            else:
+                plan_sheets.append(sheet)
+        if not normalized["sheets"]:
+            warnings.append(f"{label}: AI returned no table rows; deterministic fallback applied.")
+            return False
+        return True
+
+    def _fallback_media(item: dict[str, Any], label: str, error: str) -> None:
+        warnings.append(f"{label}: AI extraction failed ({error or 'invalid response'}); deterministic fallback applied.")
+        if item["kind"] == "pdf":
+            if item["text_pages"]:
+                plan_sheets.append(text_sheet_plan(item["name"], item["text_pages"]))
+            else:
+                plan_sheets.append(note_sheet_plan(
+                    item["name"], "Scanned PDF",
+                    f"AI extraction unavailable ({error or 'unknown error'}). Select DeepSeek Flash/Gemini and retry.",
+                ))
+        else:
+            plan_sheets.append(note_sheet_plan(
+                item["name"], "Image",
+                f"AI extraction unavailable ({error or 'unknown error'}). Select DeepSeek Flash/Gemini and retry.",
+            ))
+
+    for item in media_items:
+        name = item["name"]
+        stem = Path(name).stem or "Source"
+        if item["kind"] == "unreadable":
+            plan_sheets.append(note_sheet_plan(name, "Unreadable file", item.get("reason", "Could not read file.")))
+            warnings.append(f"{name}: {item.get('reason', 'Could not read file.')}")
+            manifest_media.append({
+                "name": name, "type": "PDF (unreadable)",
+                "details": item.get("reason", "Could not read file."),
+                "status": "Skipped with note",
+            })
+            continue
+        if item["kind"] == "image":
+            if ai_provider == "deepseek":
+                try:
+                    image_mime = Image.open(BytesIO(item["raw"])).get_format_mimetype()
+                except Exception:
+                    image_mime = (item["mime"] or "image/jpeg").split(";")[0]
+                if image_mime not in ("image/jpeg", "image/png", "image/webp", "image/gif"):
+                    raise HTTPException(status_code=415, detail=f"Unsupported image format for '{name}'. Use JPEG, PNG, WEBP or GIF.")
+                if len(item["raw"]) > 24 * 1024 * 1024:
+                    raise HTTPException(status_code=413, detail=f"Image '{name}' exceeds the 24 MB vision request limit.")
+                prompt = _batch_prompt(name, "1 (single image)", "")
+                vision_parts = [{
+                    "type": "image_url",
+                    "image_url": {"url": f"data:{image_mime};base64," + base64.b64encode(item["raw"]).decode("ascii")},
+                }]
+                parsed, err = await _call_deepseek_json(prompt, vision_parts)
+            else:
+                try:
+                    image_mime = Image.open(BytesIO(item["raw"])).get_format_mimetype()
+                except Exception:
+                    image_mime = (item["mime"] or "image/jpeg").split(";")[0]
+                if image_mime not in ("image/jpeg", "image/png", "image/webp", "image/gif"):
+                    raise HTTPException(status_code=415, detail=f"Unsupported image format for '{name}'. Use JPEG, PNG, WEBP or GIF.")
+                inline_b64 = base64.b64encode(item["raw"]).decode("ascii")
+                if len(inline_b64) > 18 * 1024 * 1024:
+                    raise HTTPException(status_code=413, detail=f"Image '{name}' is too large for a single Gemini batch request.")
+                prompt = _batch_prompt(name, "1 (single image)", "")
+                parsed, err = await _call_gemini_json(prompt, [{"inline_data": {"mime_type": image_mime, "data": inline_b64}}])
+            ok = _collect_plan(parsed, f"{stem} Extracted", name, name)
+            if not ok:
+                _fallback_media(item, name, err)
+            manifest_media.append({
+                "name": name, "type": "Image",
+                "details": "AI table extraction" if ok else "Fallback sheet",
+                "status": "Extracted" if ok else "AI unavailable",
+            })
+            continue
+
+        # PDF: process in <=30-page windows so long scanned documents never collapse.
+        text_by_page = {p: t for p, t in item["text_pages"]}
+        blank_set = set(item["blank_pages"])
+        total_pages = max(1, int(item["total_pages"]))
+        window_size = 30
+        page_start = 1
+        any_ok = False
+        any_failed = False
+        while page_start <= total_pages:
+            page_end = min(total_pages, page_start + window_size - 1)
+            page_label = f"{page_start}-{page_end} of {total_pages}"
+            subset_text = "\n\n".join(
+                f"--- PAGE {p} ---\n{text_by_page[p]}"
+                for p in range(page_start, page_end + 1) if p in text_by_page
+            )
+            blank_subset = [p for p in range(page_start, page_end + 1) if p in blank_set]
+            default_name = f"{stem} p{page_start}-{page_end}" if total_pages > window_size else f"{stem} Extracted"
+            if ai_provider == "deepseek":
+                prompt = _batch_prompt(name, page_label, subset_text)
+                vision_parts: list[dict[str, Any]] = []
+                if blank_subset:
+                    vision_parts = _deepseek_pdf_image_parts(item["raw"], blank_subset)
+                parsed, err = await _call_deepseek_json(prompt, vision_parts)
+            else:
+                subset_bytes = item["raw"]
+                try:
+                    if total_pages > window_size or page_start > 1 or page_end < total_pages:
+                        subset_bytes = _pdf_page_subset_bytes(item["raw"], page_start, page_end)
+                except Exception as exc:
+                    raise HTTPException(status_code=422, detail=f"Could not split PDF '{name}' pages {page_label}: {exc}") from exc
+                encoded = base64.b64encode(subset_bytes).decode("ascii")
+                if len(encoded) > 18 * 1024 * 1024:
+                    raise HTTPException(
+                        status_code=422,
+                        detail=f"PDF '{name}' pages {page_label} exceed the Gemini batch size limit. Split the PDF or compress it.",
+                    )
+                prompt = _batch_prompt(name, page_label, subset_text)
+                parsed, err = await _call_gemini_json(prompt, [{
+                    "inline_data": {"mime_type": "application/pdf", "data": encoded},
+                }])
+            ok = _collect_plan(parsed, default_name, name, f"{name} ({page_label})")
+            if ok:
+                any_ok = True
+            else:
+                any_failed = True
+                _fallback_media({
+                    **item,
+                    "text_pages": [
+                        (p, text_by_page[p]) for p in range(page_start, page_end + 1) if p in text_by_page
+                    ],
+                }, f"{name} ({page_label})", err)
+            page_start = page_end + 1
+        manifest_media.append({
+            "name": name, "type": "PDF",
+            "details": f"{total_pages} page(s); {len(item['blank_pages'])} scanned page(s)",
+            "status": "Extracted" if any_ok and not any_failed else ("Partial/fallback" if any_ok else "Fallback sheet"),
+        })
+
+    if summaries_en:
+        summary_en = (
+            f"Processed {len(excel_items)} Excel and {len(media_items)} PDF/image file(s). "
+            "Excel sheets were copied intact; source tables were extracted into project-wise sheets.\n\n"
+            + "\n\n".join(summaries_en)
+        )
+    else:
+        summary_en = (
+            f"Combined {len(excel_items)} Excel and {len(media_items)} PDF/image file(s) into one workbook. "
+            "Excel sheets were copied intact."
+        )
+    if summaries_ta:
+        summary_ta = (
+            f"{len(excel_items)} Excel மற்றும் {len(media_items)} PDF/படம் கோப்புகள் ஒரே workbook ஆக இணைக்கப்பட்டன. "
+            "Excel தாள்கள் அப்படியே நகலெடுக்கப்பட்டன; PDF/படம் தரவுகள் தனித்தனி தாள்களாக எடுக்கப்பட்டன.\n\n"
+            + "\n\n".join(summaries_ta)
+        )
+    else:
+        summary_ta = (
+            f"{len(excel_items)} Excel மற்றும் {len(media_items)} PDF/படம் கோப்புகள் ஒரே workbook ஆக இணைக்கப்பட்டன. "
+            "Excel தாள்கள் அப்படியே நகலெடுக்கப்பட்டன."
+        )
+
+    out_bytes, out_name, stats = build_batch_workbook(
+        excel_files=excel_items,
+        plan_sheets=plan_sheets,
+        media_manifest=manifest_media,
+        summary_en=summary_en,
+        summary_ta=summary_ta,
+        warnings=warnings,
+        unresolved=unresolved_all,
+        provider_label=provider_label,
+        instruction=instruction_text,
+    )
+    return {
+        "status": "completed",
+        "mode": "multi_batch",
+        "verification_status": "DRAFT",
+        "filename": out_name,
+        "file_base64": base64.b64encode(out_bytes).decode("ascii"),
+        "provider": provider_label,
+        "summary_ta": f"'{out_name}' தயார். {summary_ta}",
+        "summary_en": f"'{out_name}' ready. {summary_en}",
+        "details": stats,
+    }
+
+
 @app.post("/api/v1/simple-process")
 async def simple_process_endpoint(
     request: Request,
@@ -553,17 +1035,18 @@ async def simple_process_endpoint(
     unsupported = [f.filename for f in uploaded if f not in excel_files and f not in media_files]
     if unsupported:
         raise HTTPException(status_code=415, detail=f"Unsupported file type(s): {', '.join(unsupported)}")
-    if excel_files and media_files:
-        is_single_pdf_and_excel = (
-            len(excel_files) == 1
-            and len(media_files) == 1
-            and ((media_files[0].filename or "").lower().endswith(".pdf") or media_files[0].content_type == "application/pdf")
+    total_files = len(uploaded)
+    is_single_pdf_and_excel = (
+        len(excel_files) == 1
+        and len(media_files) == 1
+        and ((media_files[0].filename or "").lower().endswith(".pdf") or (media_files[0].content_type or "").lower() == "application/pdf")
+    )
+    is_two_excel_reconcile = len(excel_files) == 2 and len(media_files) == 0 and total_files == 2
+    if total_files >= 2 and not (is_single_pdf_and_excel or is_two_excel_reconcile):
+        return await _run_multi_file_batch(
+            excel_files, media_files, instruction, ai_provider, model_pref, ds_key, gem_key
         )
-        if not is_single_pdf_and_excel:
-            raise HTTPException(
-                status_code=422,
-                detail="Mixed upload supports 1 source PDF + 1 reference Excel workbook. Other mixed combinations must be uploaded separately.",
-            )
+    if excel_files and media_files:
         from pdf_excel_editor import apply_edit_plan_to_copy, inspect_reference_workbook
 
         excel_f = excel_files[0]
@@ -756,11 +1239,6 @@ async def simple_process_endpoint(
             "summary_ta": base_ta + stats_ta,
             "details": report,
         }
-    if len(media_files) > 1:
-        raise HTTPException(status_code=422, detail="Upload 1 PDF or Image at a time in Simple Mode.")
-    if len(excel_files) > 2:
-        raise HTTPException(status_code=422, detail="Upload 1 Excel file or 2 Excel files (Estimate + Bill Form) at a time.")
-
     # Case 1: 2 Excel files -> Bill Form & Estimate Reconciliation (auto-detect order)
     if len(excel_files) == 2:
         f1, f2 = excel_files[0], excel_files[1]

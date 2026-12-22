@@ -1,6 +1,6 @@
 // Bump this whenever the HTML/JS shell changes.  Otherwise a phone can keep
 // running an older Chitti build indefinitely from the service-worker cache.
-const CACHE_NAME = "mbook-pwa-v10";
+const CACHE_NAME = "mbook-pwa-v13";
 const STATIC_ASSETS = [
     "/",
     "/static/index.html",
