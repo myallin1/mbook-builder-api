@@ -13,12 +13,13 @@ from io import BytesIO
 from pathlib import Path
 from typing import Any
 
-import httpx
 import openpyxl
+from http_client import make_async_client
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
 
 from bill_reconciler import convert_xls_to_xlsx
+from ai_router import check_ai_quota, get_ai_config, record_ai_usage
 
 BASE_DIR = Path(__file__).parent
 PROJECT_ROOT = BASE_DIR.parent
@@ -269,6 +270,39 @@ def inspect_workbook_deep(raw: bytes, filename: str = "workbook.xlsx") -> dict[s
     return profile
 
 
+def extract_all_sheet_rows(raw: bytes, filename: str = "workbook.xlsx", sheet_index: int = 0, max_rows: int = 2000) -> list[dict[str, Any]]:
+    """Extract all data rows from the target sheet using its detected columns (for full Simple Mode export)."""
+    wb = _load_workbook_any(raw, filename)
+    if sheet_index >= len(wb.worksheets):
+        return []
+    ws = wb.worksheets[sheet_index]
+    header_row_idx = _detect_header_row(ws)
+    used_keys: set[str] = set()
+    cols: list[tuple[int, str]] = []
+    for c in range(1, min(ws.max_column, 20) + 1):
+        label = str(ws.cell(header_row_idx, c).value or "").strip()
+        if not label:
+            continue
+        key = _normalize_key(label, c)
+        while key in used_keys:
+            key = f"{key}_{c}"
+        used_keys.add(key)
+        cols.append((c, key))
+
+    out: list[dict[str, Any]] = []
+    for r in range(header_row_idx + 1, min(ws.max_row, header_row_idx + max_rows) + 1):
+        row_obj: dict[str, Any] = {}
+        has_val = False
+        for c_idx, key in cols:
+            val = ws.cell(r, c_idx).value
+            if val not in (None, ""):
+                has_val = True
+            row_obj[key] = "" if val is None else str(val)
+        if has_val:
+            out.append(row_obj)
+    return out
+
+
 def build_plain_explanation(profile: dict[str, Any]) -> dict[str, Any]:
     """Generate a plain-language Tamil & English explanation of a workbook profile."""
     wb_type = profile.get("workbook_type", "Custom Excel")
@@ -329,13 +363,18 @@ async def explain_workbook_with_ai(
     profile: dict[str, Any],
     action: str = "explain",
     user_prompt: str = "",
+    deepseek_key_override: str = "",
+    gemini_key_override: str = "",
+    model_preference: str = "",
 ) -> dict[str, Any]:
-    """Use Gemini / DeepSeek when configured, otherwise Built-in analyzer, and clearly report active provider."""
-    gemini_key = os.getenv("GEMINI_API_KEY")
-    deepseek_key = os.getenv("DEEPSEEK_API_KEY")
+    """Use DeepSeek / Gemini when configured, otherwise Built-in analyzer, and clearly report active provider."""
+    cfg = get_ai_config()
+    gemini_key = (gemini_key_override or os.getenv("GEMINI_API_KEY") or "").strip()
+    deepseek_key = (deepseek_key_override or os.getenv("DEEPSEEK_API_KEY") or "").strip()
     base_exp = build_plain_explanation(profile)
+    quota_ok, _ = check_ai_quota()
 
-    if not gemini_key and not deepseek_key:
+    if not quota_ok or (not gemini_key and not deepseek_key):
         extra = ""
         if action == "find_mistakes":
             extra = "\nMistake Check: " + ("; ".join(base_exp["potential_issues"]) or "No structural formula errors detected.")
@@ -360,63 +399,99 @@ async def explain_workbook_with_ai(
         "sheets": [
             {
                 "name": s["name"],
+                "rows": s.get("rows"),
                 "columns": [c["label"] for c in s.get("detected_columns", [])],
-                "formulas": s.get("formulas", [])[:10],
+                "formulas": s.get("formulas", [])[:15],
+                "sample_rows": s.get("sample_rows", [])[:5],
             }
-            for s in profile.get("sheets", [])[:5]
+            for s in profile.get("sheets", [])[:6]
         ],
-        "cross_sheet_dependencies": profile.get("cross_sheet_dependencies", [])[:10],
+        "cross_sheet_dependencies": profile.get("cross_sheet_dependencies", [])[:15],
     }
     prompt = (
-        f"You are an Excel & Civil Engineering M-Book assistant. Action: {action}. "
-        f"User question: {user_prompt or 'Explain this workbook in plain Tamil and English.'}\n"
+        f"You are an expert Civil Engineering M-Book & Excel analyst. Action: {action}. "
+        f"User question: {user_prompt or 'Explain this workbook thoroughly in plain Tamil and English.'}\n"
         f"Return JSON with keys: english, tamil, potential_issues (list of strings).\n"
         f"Workbook summary: {json.dumps(compact, ensure_ascii=False)}"
     )
 
-    try:
-        async with httpx.AsyncClient(timeout=35) as client:
-            if gemini_key:
-                resp = await client.post(
-                    "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent",
-                    params={"key": gemini_key},
-                    json={
-                        "contents": [{"parts": [{"text": prompt}]}],
-                        "generationConfig": {"responseMimeType": "application/json"},
-                    },
-                )
-                resp.raise_for_status()
-                text = resp.json()["candidates"][0]["content"]["parts"][0]["text"]
-                parsed = json.loads(text)
-                return {
-                    "provider": "Gemini (2.5 Flash)",
-                    "action": action,
-                    "english": parsed.get("english", base_exp["english"]),
-                    "tamil": parsed.get("tamil", base_exp["tamil"]),
-                    "potential_issues": parsed.get("potential_issues", base_exp["potential_issues"]),
-                }
-            if deepseek_key:
-                resp = await client.post(
-                    "https://api.deepseek.com/chat/completions",
-                    headers={"Authorization": f"Bearer {deepseek_key}"},
-                    json={
-                        "model": "deepseek-chat",
+    pref = (model_preference or "").strip().lower()
+    if pref == "builtin":
+        return {
+            "provider": "Built-in (Offline)",
+            "action": action,
+            "english": base_exp["english"],
+            "tamil": base_exp["tamil"],
+            "potential_issues": base_exp["potential_issues"],
+        }
+    if pref == "deepseek-reasoner":
+        ds_model = "deepseek-v4-pro"
+    elif pref == "deepseek-chat":
+        ds_model = "deepseek-flash"
+    elif pref.startswith("deepseek-"):
+        ds_model = pref
+    else:
+        ds_model = "deepseek-flash"
+    gem_model = pref if pref.startswith("gemini-") else "gemini-2.5-flash"
+    # The provider chosen in Settings is strict; workbook data must not be sent
+    # to another provider merely because a second server-side key exists.
+    provider_order = ["gemini"] if pref.startswith("gemini") else ["deepseek"]
+
+    async with make_async_client(timeout=90) as client:
+        for prov in provider_order:
+            if prov == "deepseek" and deepseek_key:
+                try:
+                    payload_ds: dict[str, Any] = {
+                        "model": ds_model,
                         "messages": [{"role": "user", "content": prompt}],
-                        "response_format": {"type": "json_object"},
-                        "temperature": 0,
-                    },
-                )
-                resp.raise_for_status()
-                parsed = json.loads(resp.json()["choices"][0]["message"]["content"])
-                return {
-                    "provider": "DeepSeek Flash",
-                    "action": action,
-                    "english": parsed.get("english", base_exp["english"]),
-                    "tamil": parsed.get("tamil", base_exp["tamil"]),
-                    "potential_issues": parsed.get("potential_issues", base_exp["potential_issues"]),
-                }
-    except Exception:
-        pass
+                        "thinking": {"type": "enabled" if ds_model == "deepseek-v4-pro" else "disabled"},
+                        "reasoning_effort": "high" if ds_model == "deepseek-v4-pro" else "none",
+                    }
+                    if ds_model == "deepseek-flash":
+                        payload_ds["response_format"] = {"type": "json_object"}
+                        payload_ds["temperature"] = 0
+                    resp = await client.post(
+                        "https://api.deepseek.com/chat/completions",
+                        headers={"Authorization": f"Bearer {deepseek_key}"},
+                        json=payload_ds,
+                    )
+                    resp.raise_for_status()
+                    raw_content = resp.json()["choices"][0]["message"]["content"]
+                    fence = re.search(r"```(?:json)?\s*([\s\S]*?)```", raw_content)
+                    parsed = json.loads(fence.group(1) if fence else raw_content)
+                    record_ai_usage("deepseek", "template_reasoning", ok=True)
+                    return {
+                        "provider": f"DeepSeek ({ds_model})",
+                        "action": action,
+                        "english": parsed.get("english", base_exp["english"]),
+                        "tamil": parsed.get("tamil", base_exp["tamil"]),
+                        "potential_issues": parsed.get("potential_issues", base_exp["potential_issues"]),
+                    }
+                except Exception:
+                    record_ai_usage("deepseek", "template_reasoning", ok=False)
+            elif prov == "gemini" and gemini_key:
+                try:
+                    resp = await client.post(
+                        f"https://generativelanguage.googleapis.com/v1beta/models/{gem_model}:generateContent",
+                        params={"key": gemini_key},
+                        json={
+                            "contents": [{"parts": [{"text": prompt}]}],
+                            "generationConfig": {"responseMimeType": "application/json"},
+                        },
+                    )
+                    resp.raise_for_status()
+                    text = resp.json()["candidates"][0]["content"]["parts"][0]["text"]
+                    parsed = json.loads(text)
+                    record_ai_usage("gemini", "template_reasoning", ok=True)
+                    return {
+                        "provider": f"Gemini ({gem_model})",
+                        "action": action,
+                        "english": parsed.get("english", base_exp["english"]),
+                        "tamil": parsed.get("tamil", base_exp["tamil"]),
+                        "potential_issues": parsed.get("potential_issues", base_exp["potential_issues"]),
+                    }
+                except Exception:
+                    record_ai_usage("gemini", "template_reasoning", ok=False)
 
     return {
         "provider": "Built-in (Fallback)",

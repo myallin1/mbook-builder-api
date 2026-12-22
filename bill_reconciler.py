@@ -6,6 +6,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import threading
 from difflib import SequenceMatcher
 from pathlib import Path
 from typing import Any
@@ -58,34 +59,54 @@ def get_excel_engine_status() -> dict[str, Any]:
     }
 
 
-def _convert_via_libreoffice(src_path: str, dst_path: str) -> None:
+_LO_MAX_CONCURRENCY = max(1, int(os.getenv("MBOOK_MAX_LO_CONCURRENCY", "2")))
+_LO_SEMAPHORE = threading.BoundedSemaphore(_LO_MAX_CONCURRENCY)
+
+
+def _convert_via_libreoffice(src_path: str, dst_path: str, timeout_sec: int = 90) -> None:
     lo_bin = find_libreoffice()
     if not lo_bin:
         raise RuntimeError("LibreOffice (soffice) is not installed on this server.")
     src = Path(src_path).resolve()
     dst = Path(dst_path).resolve()
-    with tempfile.TemporaryDirectory() as out_dir, tempfile.TemporaryDirectory() as profile_dir:
-        profile_uri = Path(profile_dir).resolve().as_uri()
-        proc = subprocess.run(
-            [
-                lo_bin,
-                "--headless",
-                "--norestore",
-                f"-env:UserInstallation={profile_uri}",
-                "--convert-to",
-                "xlsx",
-                "--outdir",
-                out_dir,
-                str(src),
-            ],
-            capture_output=True,
-            text=True,
-            timeout=90,
-        )
-        produced = Path(out_dir) / f"{src.stem}.xlsx"
-        if proc.returncode != 0 or not produced.exists():
-            raise RuntimeError(f"LibreOffice conversion failed: {proc.stderr.strip() or proc.stdout.strip()}")
-        shutil.copyfile(produced, dst)
+    acquired = _LO_SEMAPHORE.acquire(timeout=timeout_sec)
+    if not acquired:
+        raise RuntimeError("Excel conversion queue is busy; please retry shortly.")
+    try:
+        with tempfile.TemporaryDirectory() as out_dir, tempfile.TemporaryDirectory() as profile_dir:
+            profile_uri = Path(profile_dir).resolve().as_uri()
+            proc = subprocess.Popen(
+                [
+                    lo_bin,
+                    "--headless",
+                    "--norestore",
+                    "--nolockcheck",
+                    "--nodefault",
+                    "--nofirststartwizard",
+                    f"-env:UserInstallation={profile_uri}",
+                    "--convert-to",
+                    "xlsx",
+                    "--outdir",
+                    out_dir,
+                    str(src),
+                ],
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                text=True,
+                env={**os.environ, "HOME": out_dir, "SAL_DISABLE_OPENCL": "1"},
+            )
+            try:
+                stdout, stderr = proc.communicate(timeout=timeout_sec)
+            except subprocess.TimeoutExpired:
+                proc.kill()
+                proc.communicate()
+                raise RuntimeError(f"LibreOffice conversion timed out after {timeout_sec}s and process was terminated.")
+            produced = Path(out_dir) / f"{src.stem}.xlsx"
+            if proc.returncode != 0 or not produced.exists():
+                raise RuntimeError(f"LibreOffice conversion failed: {(stderr or stdout or '').strip()}")
+            shutil.copyfile(produced, dst)
+    finally:
+        _LO_SEMAPHORE.release()
 
 
 def convert_xls_to_xlsx(src_path: str, dst_path: str) -> None:

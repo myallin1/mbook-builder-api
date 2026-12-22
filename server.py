@@ -2,16 +2,19 @@ import json
 import base64
 import hmac
 import os
+import re
 import tempfile
 import time
 from collections import defaultdict, deque
 from pathlib import Path
 from datetime import datetime
+from typing import Any
 from fastapi import FastAPI, HTTPException, Body, UploadFile, File, Form, Request
-from fastapi.responses import StreamingResponse, FileResponse, JSONResponse
+from fastapi.responses import StreamingResponse, FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware
 import httpx
+from http_client import make_async_client
 from PIL import Image, ImageOps, ImageEnhance, ImageFilter
 from io import BytesIO
 from zipfile import BadZipFile
@@ -20,6 +23,7 @@ from excel_engine import MBookExcelEngine
 from template_analyzer import analyze_workbook_bytes
 from command_agent import execute_voice_command
 from bill_reconciler import reconcile_workbooks, recalculate_xlsx_com, get_excel_engine_status
+from ai_router import check_ai_quota, get_ai_config, get_ai_usage_summary, record_ai_usage
 from audit_engine import audit_workbook
 from bill_builder import build_bill_package
 from template_studio import (
@@ -72,7 +76,10 @@ app.add_middleware(
     allow_origins=ALLOWED_ORIGINS,
     allow_credentials=False,
     allow_methods=["GET", "POST", "DELETE", "OPTIONS"],
-    allow_headers=["Content-Type", "Authorization", "X-API-Key"],
+    # WebView sends provider/model/key headers during the preflight. Keep the
+    # explicit auth headers documented while accepting future client headers so
+    # production Firebase -> Render preflight cannot fail with 400.
+    allow_headers=["*"],
     expose_headers=["Content-Disposition", "X-Reconcile-Summary", "X-Bill-Validation"],
 )
 
@@ -140,6 +147,11 @@ def index():
     return FileResponse(str(html_file))
 
 
+@app.get("/favicon.ico", include_in_schema=False)
+def favicon():
+    return Response(status_code=204)
+
+
 @app.get("/api/v1/sample-project")
 def get_sample_project():
     """Returns the full 15-item JSON template matching Veerappampalayam PDS Shop."""
@@ -149,12 +161,47 @@ def get_sample_project():
         return json.load(f)
 
 
+def _read_cgroup_memory_mb() -> tuple[float | None, float | None]:
+    """Read total container memory usage & limit (including subprocesses) from Linux cgroup v2/v1."""
+    for cur_p, max_p in (
+        (Path("/sys/fs/cgroup/memory.current"), Path("/sys/fs/cgroup/memory.max")),
+        (Path("/sys/fs/cgroup/memory/memory.usage_in_bytes"), Path("/sys/fs/cgroup/memory/memory.limit_in_bytes")),
+    ):
+        try:
+            if cur_p.exists():
+                cur_val = int(cur_p.read_text(encoding="utf-8").strip())
+                cur_mb = round(cur_val / (1024.0 * 1024.0), 1)
+                lim_mb = None
+                if max_p.exists():
+                    raw_max = max_p.read_text(encoding="utf-8").strip()
+                    if raw_max.isdigit():
+                        val = int(raw_max)
+                        if val < 10**14:
+                            lim_mb = round(val / (1024.0 * 1024.0), 1)
+                return cur_mb, lim_mb
+        except Exception:
+            continue
+    return None, None
+
+
 @app.get("/api/v1/health")
 def health():
-    gemini_ok = bool(os.getenv("GEMINI_API_KEY"))
-    deepseek_ok = bool(os.getenv("DEEPSEEK_API_KEY"))
-    active_agent = "DeepSeek Flash" if deepseek_ok else ("Gemini (2.5 Flash)" if gemini_ok else "Built-in")
+    ai_cfg = get_ai_config()
+    gemini_ok = ai_cfg["gemini_configured"]
+    deepseek_ok = ai_cfg["deepseek_configured"]
+    active_agent = ai_cfg["active_agent"]
     excel_status = get_excel_engine_status()
+    rss_mb = None
+    try:
+        status_p = Path("/proc/self/status")
+        if status_p.exists():
+            for line in status_p.read_text(encoding="utf-8", errors="ignore").splitlines():
+                if line.startswith("VmRSS:"):
+                    rss_mb = round(int(line.split()[1]) / 1024.0, 1)
+                    break
+    except Exception:
+        pass
+    container_mem_mb, container_limit_mb = _read_cgroup_memory_mb()
     return {
         "status": "ok",
         "service": "mbook",
@@ -162,6 +209,9 @@ def health():
         "deepseek_configured": deepseek_ok,
         "active_agent": active_agent,
         "excel_engine": excel_status,
+        "memory_rss_mb": rss_mb,
+        "container_memory_mb": container_mem_mb,
+        "container_memory_limit_mb": container_limit_mb,
         "api": {
             "status": "ok",
             "auth_required": bool(os.getenv("MBOOK_API_TOKEN", "").strip()),
@@ -169,10 +219,702 @@ def health():
             "cors_origins": ALLOWED_ORIGINS,
         },
         "ai": {
-            "gemini_configured": gemini_ok,
-            "deepseek_configured": deepseek_ok,
-            "active_agent": active_agent,
+            **ai_cfg,
+            "usage": get_ai_usage_summary(),
         },
+    }
+
+
+@app.get("/api/v1/ai-usage")
+def ai_usage():
+    """Return server-side AI provider configuration and quota/cost monitoring summary (no secrets)."""
+    return {"config": get_ai_config(), "usage": get_ai_usage_summary()}
+
+
+def _inspect_pdf_pages_strict(raw: bytes) -> tuple[list[tuple[int, str]], list[int], int]:
+    """Inspect ALL PDF pages without silent truncation; return (text_pages, blank_page_numbers, total_pages)."""
+    from pypdf import PdfReader
+    reader = PdfReader(BytesIO(raw))
+    total = len(reader.pages)
+    text_pages: list[tuple[int, str]] = []
+    blank_pages: list[int] = []
+    for idx, page in enumerate(reader.pages, start=1):
+        txt = (page.extract_text() or "").strip()
+        if txt:
+            text_pages.append((idx, txt))
+        else:
+            blank_pages.append(idx)
+    return text_pages, blank_pages, total
+
+
+def _extract_pdf_text(raw: bytes, max_pages: int = 30) -> list[tuple[int, str]]:
+    """Extract text page-by-page from a PDF using pypdf."""
+    from pypdf import PdfReader
+    reader = PdfReader(BytesIO(raw))
+    pages: list[tuple[int, str]] = []
+    for idx, page in enumerate(reader.pages[:max_pages], start=1):
+        txt = (page.extract_text() or "").strip()
+        if txt:
+            pages.append((idx, txt))
+    return pages
+
+
+_FALLBACK_PROVIDER_MODELS = {
+    "builtin": [{"id": "builtin", "label": "Built-in (Offline Rule Engine)"}],
+    "deepseek": [
+        {"id": "deepseek-flash", "label": "DeepSeek Flash (Fast + Vision)"},
+        {"id": "deepseek-v4-pro", "label": "DeepSeek V4 Pro (Deep Reasoning)"},
+    ],
+    "gemini": [
+        {"id": "gemini-2.5-flash", "label": "Gemini 2.5 Flash"},
+        {"id": "gemini-2.5-pro", "label": "Gemini 2.5 Pro"},
+    ],
+}
+
+
+def _parse_json_block(raw_text: str) -> Any:
+    """Parse JSON from an AI response, tolerating a fenced code block; raises ValueError when invalid."""
+    text = (raw_text or "").strip()
+    fence = re.search(r"```(?:json)?\s*([\s\S]*?)```", text)
+    candidate = fence.group(1) if fence else text
+    return json.loads(candidate)
+
+
+def _request_ai_selection(request: Request) -> tuple[str, str, str, str]:
+    """Resolve one provider/model and expose only that provider's manually supplied key.
+
+    Providers: builtin (Local Backend offline engine), deepseek, gemini.
+    Local/builtin never receives or forwards an API key.
+    """
+    legacy_model = (request.headers.get("X-Model-Preference") or "").strip()
+    legacy_lower = legacy_model.lower()
+    requested = (request.headers.get("X-AI-Provider") or "").strip().lower()
+    if requested in ("builtin", "local", "offline", "local_backend"):
+        provider = "builtin"
+    elif requested in ("deepseek", "gemini"):
+        provider = requested
+    elif legacy_lower in ("builtin", "local", "offline", "local_backend"):
+        provider = "builtin"
+    elif legacy_lower.startswith("gemini-"):
+        provider = "gemini"
+    else:
+        provider = "deepseek"
+    if provider == "builtin":
+        return "builtin", "builtin", "", ""
+    model = (request.headers.get("X-AI-Model") or legacy_model).strip()
+    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._:-]{0,127}", model or ""):
+        model = ""
+    if provider == "deepseek" and not model.startswith("deepseek"):
+        model = _FALLBACK_PROVIDER_MODELS["deepseek"][0]["id"]
+    if provider == "gemini" and not model.startswith("gemini-"):
+        model = _FALLBACK_PROVIDER_MODELS["gemini"][0]["id"]
+    deepseek_key = (request.headers.get("X-DeepSeek-Key") or "").strip() if provider == "deepseek" else ""
+    gemini_key = (request.headers.get("X-Gemini-Key") or "").strip() if provider == "gemini" else ""
+    return provider, model, deepseek_key, gemini_key
+
+
+@app.get("/api/v1/provider-models")
+async def list_provider_models(request: Request, provider: str = "deepseek"):
+    """Fetch live model list for the selected AI provider, with safe fallback."""
+    prov = (provider or "deepseek").strip().lower()
+    if prov not in _FALLBACK_PROVIDER_MODELS:
+        raise HTTPException(status_code=422, detail="Unsupported provider. Use deepseek, gemini, or builtin.")
+    if prov == "builtin":
+        return {"provider": "builtin", "source": "builtin", "models": _FALLBACK_PROVIDER_MODELS["builtin"]}
+
+    ds_key = (request.headers.get("X-DeepSeek-Key") or os.getenv("DEEPSEEK_API_KEY", "")).strip()
+    gem_key = (request.headers.get("X-Gemini-Key") or os.getenv("GEMINI_API_KEY", "")).strip()
+    key = ds_key if prov == "deepseek" else gem_key
+    if not key:
+        return {
+            "provider": prov,
+            "source": "fallback",
+            "models": _FALLBACK_PROVIDER_MODELS[prov],
+            "warning": "No API key provided; showing default models.",
+        }
+
+    try:
+        async with make_async_client(timeout=12) as client:
+            if prov == "deepseek":
+                resp = await client.get(
+                    "https://api.deepseek.com/models",
+                    headers={"Authorization": f"Bearer {key}"},
+                )
+                resp.raise_for_status()
+                raw_models = resp.json().get("data") or []
+                models = [
+                    {"id": str(m["id"]), "label": str(m["id"])}
+                    for m in raw_models
+                    if isinstance(m, dict) and m.get("id") and re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._:-]{0,127}", str(m["id"]))
+                ]
+                return {
+                    "provider": "deepseek",
+                    "source": "live" if models else "fallback",
+                    "models": models or _FALLBACK_PROVIDER_MODELS["deepseek"],
+                }
+
+            resp = await client.get(
+                "https://generativelanguage.googleapis.com/v1beta/models",
+                params={"key": key},
+            )
+            resp.raise_for_status()
+            raw_models = resp.json().get("models") or []
+            models = []
+            for m in raw_models:
+                if not isinstance(m, dict):
+                    continue
+                methods = m.get("supportedGenerationMethods") or []
+                if "generateContent" not in methods:
+                    continue
+                mid = str(m.get("name") or "").replace("models/", "").strip()
+                if not mid or not mid.startswith("gemini-") or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._:-]{0,127}", mid):
+                    continue
+                label = str(m.get("displayName") or mid).strip()
+                models.append({"id": mid, "label": f"{label} ({mid})" if label != mid else mid})
+            models.sort(key=lambda item: (0 if "2.5" in item["id"] else 1, 0 if "flash" in item["id"] else 1, item["id"]))
+            return {
+                "provider": "gemini",
+                "source": "live" if models else "fallback",
+                "models": models or _FALLBACK_PROVIDER_MODELS["gemini"],
+            }
+    except Exception as exc:
+        return {
+            "provider": prov,
+            "source": "fallback",
+            "models": _FALLBACK_PROVIDER_MODELS[prov],
+            "warning": f"Live model fetch failed ({type(exc).__name__}); showing default models.",
+        }
+
+
+_SUMMARY_TOTAL_LABELS = {
+    "total", "sub total", "subtotal", "grand total", "g total", "g. total", "g.total", "total amount",
+}
+
+
+def _is_summary_total_row(row: dict[str, Any]) -> bool:
+    """Detect source-workbook total/subtotal rows so Simple Mode's generated TOTAL row is not corrupted."""
+    desc_keys = [
+        k for k in row
+        if any(tok in str(k).lower() for tok in ("desc", "particular", "item", "work", "spec", "name"))
+    ]
+    values = [row.get(k) for k in (desc_keys or list(row.keys()))]
+    for val in values:
+        label = re.sub(r"\s+", " ", str(val or "").strip().lower().rstrip(":"))
+        if label in _SUMMARY_TOTAL_LABELS:
+            return True
+    return False
+
+
+def _rows_with_source_file(rows: Any, filename: str) -> list[dict[str, Any]]:
+    """Keep provider rows as dicts and attach the uploaded source filename for the Sources sheet."""
+    out: list[dict[str, Any]] = []
+    for row in rows if isinstance(rows, list) else []:
+        if not isinstance(row, dict):
+            continue
+        merged = dict(row)
+        if not str(merged.get("source_file") or "").strip():
+            merged["source_file"] = filename
+        out.append(merged)
+    return out
+
+
+@app.post("/api/v1/simple-process")
+async def simple_process_endpoint(
+    request: Request,
+    files: list[UploadFile] = File(default=[]),
+    instruction: str = Form(""),
+):
+    """One-click Simple Mode pipeline: accepts Excel/PDF/Image + plain instruction and returns completed .xlsx + summary."""
+    from template_studio import (
+        explain_workbook_with_ai,
+        extract_all_sheet_rows,
+        generate_custom_excel,
+        inspect_workbook_deep,
+    )
+
+    ai_provider, model_pref, session_deepseek, session_gemini = _request_ai_selection(request)
+    ds_key = (session_deepseek or os.getenv("DEEPSEEK_API_KEY", "").strip()) if ai_provider == "deepseek" else ""
+    gem_key = (session_gemini or os.getenv("GEMINI_API_KEY", "").strip()) if ai_provider == "gemini" else ""
+
+    # Explicit provider selection is the master switch: no silent background fallback
+    # to another provider when the selected one has no key.
+    explicit_provider = (request.headers.get("X-AI-Provider") or "").strip().lower()
+    explicit_model_pref = (request.headers.get("X-Model-Preference") or "").strip().lower()
+    if explicit_provider or explicit_model_pref:
+        if ai_provider == "deepseek" and not ds_key:
+            raise HTTPException(
+                status_code=503,
+                detail="DeepSeek API Key is required for the selected DeepSeek provider. Add it in Settings or select Local Backend.",
+            )
+        if ai_provider == "gemini" and not gem_key:
+            raise HTTPException(
+                status_code=503,
+                detail="Gemini API Key is required for the selected Google Gemini provider. Add it in Settings or select Local Backend.",
+            )
+
+    uploaded = [f for f in files if f and f.filename]
+    excel_files = [f for f in uploaded if Path(f.filename or "").suffix.lower() in (".xls", ".xlsx")]
+    media_files = [f for f in uploaded if Path(f.filename or "").suffix.lower() in (".jpg", ".jpeg", ".png", ".webp", ".pdf")]
+    unsupported = [f.filename for f in uploaded if f not in excel_files and f not in media_files]
+    if unsupported:
+        raise HTTPException(status_code=415, detail=f"Unsupported file type(s): {', '.join(unsupported)}")
+    if excel_files and media_files:
+        is_single_pdf_and_excel = (
+            len(excel_files) == 1
+            and len(media_files) == 1
+            and ((media_files[0].filename or "").lower().endswith(".pdf") or media_files[0].content_type == "application/pdf")
+        )
+        if not is_single_pdf_and_excel:
+            raise HTTPException(
+                status_code=422,
+                detail="Mixed upload supports 1 source PDF + 1 reference Excel workbook. Other mixed combinations must be uploaded separately.",
+            )
+        from pdf_excel_editor import apply_edit_plan_to_copy, inspect_reference_workbook
+
+        excel_f = excel_files[0]
+        pdf_f = media_files[0]
+        excel_raw = await _read_upload_limited(excel_f, MAX_UPLOAD_BYTES, excel_f.filename or "Reference Excel")
+        pdf_raw = await _read_upload_limited(pdf_f, 40 * 1024 * 1024, pdf_f.filename or "Source PDF")
+        pdf_pages, blank_pages, total_pdf_pages = _inspect_pdf_pages_strict(pdf_raw)
+
+        if ai_provider == "builtin":
+            raise HTTPException(
+                status_code=422,
+                detail="PDF Source + Excel Reference editing requires selecting DeepSeek or Google Gemini in Settings.",
+            )
+        if ai_provider == "deepseek":
+            if not pdf_pages or blank_pages:
+                sample_blanks = ", ".join(str(p) for p in blank_pages[:10])
+                raise HTTPException(
+                    status_code=422,
+                    detail=(
+                        f"This PDF contains scanned/image-only page(s) ({sample_blanks or 'all pages'}) with no selectable text. "
+                        "Select Google Gemini in Settings for OCR/vision PDF extraction. No silent fallback performed."
+                    ),
+                )
+            if not ds_key:
+                raise HTTPException(
+                    status_code=503,
+                    detail="DeepSeek API Key is required for the selected DeepSeek provider.",
+                )
+        elif ai_provider == "gemini":
+            if not gem_key:
+                raise HTTPException(
+                    status_code=503,
+                    detail="Gemini API Key is required for the selected Google Gemini provider.",
+                )
+        else:
+            raise HTTPException(
+                status_code=422,
+                detail="Select DeepSeek or Google Gemini in Settings for PDF Source + Excel Reference editing.",
+            )
+
+        wb_spec = inspect_reference_workbook(excel_raw, excel_f.filename or "reference.xlsx")
+        if wb_spec.get("has_truncated_sheets"):
+            trunc_info = ", ".join(
+                f"{s['sheet']} ({s['omitted_cell_count']} cells omitted)"
+                for s in wb_spec["sheets"]
+                if s.get("truncated")
+            )
+            raise HTTPException(
+                status_code=422,
+                detail=f"Reference workbook exceeds complete inspection coverage: {trunc_info}. Split into smaller sheets/workbooks so no cells are silently omitted.",
+            )
+        edit_prompt = (
+            "You are a Civil Engineering Excel editor. Read the SOURCE PDF and the REFERENCE EXCEL workbook structure.\n"
+            "Return STRICT JSON ONLY with keys:\n"
+            "- summary_en (string)\n"
+            "- summary_ta (string)\n"
+            "- pages_reviewed (array containing every inspected 1-based PDF page number)\n"
+            "- edits (array of {sheet, cell, value, source_page, reason})\n"
+            "- unresolved (array of {description, source_page, reason})\n"
+            "Rules:\n"
+            "- NEVER invent missing or ambiguous numbers; put them in 'unresolved'.\n"
+            f"- Inspect every PDF page 1 through {total_pdf_pages}; pages_reviewed must contain each exactly once.\n"
+            "- NEVER write into non-anchor merged cells.\n"
+            "- Only reference sheets and valid A1 cell coordinates.\n"
+            "- Never output Python or executable code.\n"
+            f"User instruction: {instruction or 'Update the reference Excel workbook using exact values from the source PDF.'}\n"
+            f"Reference workbook: {json.dumps(wb_spec, ensure_ascii=False)}"
+        )
+
+        quota_ok, quota_msg = check_ai_quota()
+        if not quota_ok:
+            raise HTTPException(status_code=429, detail=quota_msg)
+        if ai_provider == "deepseek":
+            if model_pref == "deepseek-reasoner":
+                ds_model = "deepseek-v4-pro"
+            elif model_pref == "deepseek-chat":
+                ds_model = "deepseek-flash"
+            elif model_pref.startswith("deepseek-"):
+                ds_model = model_pref
+            else:
+                ds_model = "deepseek-flash"
+            joined_pdf = "\n\n".join(f"--- PAGE {pno} ---\n{txt}" for pno, txt in pdf_pages)
+            payload_ds: dict[str, Any] = {
+                "model": ds_model,
+                "messages": [{"role": "user", "content": f"{edit_prompt}\n\nSOURCE PDF TEXT ({len(pdf_pages)} pages):\n{joined_pdf}"}],
+                "thinking": {"type": "enabled" if ds_model == "deepseek-v4-pro" else "disabled"},
+                "reasoning_effort": "high" if ds_model == "deepseek-v4-pro" else "none",
+            }
+            if ds_model == "deepseek-flash":
+                payload_ds["response_format"] = {"type": "json_object"}
+                payload_ds["temperature"] = 0
+            try:
+                async with make_async_client(timeout=120) as client:
+                    resp = await client.post(
+                        "https://api.deepseek.com/chat/completions",
+                        headers={"Authorization": f"Bearer {ds_key}"},
+                        json=payload_ds,
+                    )
+                resp.raise_for_status()
+                raw_txt = resp.json()["choices"][0]["message"]["content"]
+            except httpx.HTTPStatusError as exc:
+                record_ai_usage("deepseek", "pdf_excel_edit", ok=False, quota_exceeded=(exc.response.status_code == 429))
+                raise HTTPException(status_code=502, detail=f"DeepSeek request failed: HTTP {exc.response.status_code}") from exc
+            except httpx.HTTPError as exc:
+                record_ai_usage("deepseek", "pdf_excel_edit", ok=False)
+                raise HTTPException(status_code=502, detail="Could not reach DeepSeek. Check connectivity and retry.") from exc
+            except (ValueError, KeyError, IndexError, TypeError) as exc:
+                record_ai_usage("deepseek", "pdf_excel_edit", ok=False)
+                raise HTTPException(status_code=502, detail="DeepSeek returned an unexpected response format.") from exc
+            try:
+                edit_plan = _parse_json_block(raw_txt)
+            except (ValueError, TypeError) as exc:
+                record_ai_usage("deepseek", "pdf_excel_edit", ok=False)
+                raise HTTPException(status_code=422, detail="DeepSeek returned an invalid edit plan (not valid JSON).") from exc
+            provider_used = f"DeepSeek ({ds_model})"
+            record_ai_usage("deepseek", "pdf_excel_edit", ok=True)
+        else:
+            gem_model = model_pref if model_pref.startswith("gemini-") else "gemini-2.5-flash"
+            parts: list[dict[str, Any]] = [
+                {"text": edit_prompt},
+                {"inline_data": {"mime_type": "application/pdf", "data": base64.b64encode(pdf_raw).decode("ascii")}},
+            ]
+            payload_gem = {
+                "contents": [{"parts": parts}],
+                "generationConfig": {"response_mime_type": "application/json", "temperature": 0},
+            }
+            try:
+                async with make_async_client(timeout=120) as client:
+                    resp = await client.post(
+                        f"https://generativelanguage.googleapis.com/v1beta/models/{gem_model}:generateContent",
+                        params={"key": gem_key},
+                        json=payload_gem,
+                    )
+                resp.raise_for_status()
+                raw_txt = resp.json()["candidates"][0]["content"]["parts"][0]["text"]
+            except httpx.HTTPStatusError as exc:
+                record_ai_usage("gemini", "pdf_excel_edit", ok=False, quota_exceeded=(exc.response.status_code == 429))
+                raise HTTPException(status_code=502, detail=f"Gemini request failed: HTTP {exc.response.status_code}") from exc
+            except httpx.HTTPError as exc:
+                record_ai_usage("gemini", "pdf_excel_edit", ok=False)
+                raise HTTPException(status_code=502, detail="Could not reach Gemini. Check connectivity and retry.") from exc
+            except (ValueError, KeyError, IndexError, TypeError) as exc:
+                record_ai_usage("gemini", "pdf_excel_edit", ok=False)
+                raise HTTPException(status_code=502, detail="Gemini returned an unexpected response format.") from exc
+            try:
+                edit_plan = _parse_json_block(raw_txt)
+            except (ValueError, TypeError) as exc:
+                record_ai_usage("gemini", "pdf_excel_edit", ok=False)
+                raise HTTPException(status_code=422, detail="Gemini returned an invalid edit plan (not valid JSON).") from exc
+            provider_used = f"Gemini ({gem_model})"
+            record_ai_usage("gemini", "pdf_excel_edit", ok=True)
+
+        if not isinstance(edit_plan, dict) or not isinstance(edit_plan.get("edits"), list):
+            raise HTTPException(status_code=422, detail="AI edit plan must be a JSON object with an edits array.")
+        pages_reviewed = edit_plan.get("pages_reviewed")
+        expected_pages = list(range(1, total_pdf_pages + 1))
+        coverage_complete = (
+            isinstance(pages_reviewed, list)
+            and not any(isinstance(page, bool) or not isinstance(page, int) for page in pages_reviewed)
+            and sorted(set(pages_reviewed)) == expected_pages
+            and len(pages_reviewed) == len(expected_pages)
+        )
+        out_bytes, out_name, report = apply_edit_plan_to_copy(
+            excel_raw,
+            excel_f.filename or "reference.xlsx",
+            edit_plan,
+            total_pdf_pages=total_pdf_pages,
+            force_draft=not coverage_complete,
+        )
+        report["pdf_pages_reviewed"] = pages_reviewed if isinstance(pages_reviewed, list) else []
+        report["pdf_page_coverage_complete"] = coverage_complete
+        status_tag = report["verification_status"]
+        base_en = edit_plan.get("summary_en") or f"Updated copy of {excel_f.filename} from {pdf_f.filename}."
+        base_ta = edit_plan.get("summary_ta") or f"{pdf_f.filename} அடிப்படையில் {excel_f.filename} நகல் புதுப்பிக்கப்பட்டது."
+        stats_en = f"\nStatus: {status_tag} | Applied: {report['applied_count']} | Rejected: {report['rejected_count']} | Unresolved: {report['unresolved_count']}"
+        stats_ta = f"\nநிலை: {status_tag} | Applied: {report['applied_count']} | Rejected: {report['rejected_count']} | Unresolved: {report['unresolved_count']}"
+        return {
+            "status": "completed",
+            "mode": "pdf_excel_edit",
+            "verification_status": status_tag,
+            "filename": out_name,
+            "file_base64": base64.b64encode(out_bytes).decode("ascii"),
+            "provider": provider_used,
+            "summary_en": base_en + stats_en,
+            "summary_ta": base_ta + stats_ta,
+            "details": report,
+        }
+    if len(media_files) > 1:
+        raise HTTPException(status_code=422, detail="Upload 1 PDF or Image at a time in Simple Mode.")
+    if len(excel_files) > 2:
+        raise HTTPException(status_code=422, detail="Upload 1 Excel file or 2 Excel files (Estimate + Bill Form) at a time.")
+
+    # Case 1: 2 Excel files -> Bill Form & Estimate Reconciliation (auto-detect order)
+    if len(excel_files) == 2:
+        f1, f2 = excel_files[0], excel_files[1]
+        b1 = await _read_upload_limited(f1, MAX_UPLOAD_BYTES, f1.filename or "Excel 1")
+        b2 = await _read_upload_limited(f2, MAX_UPLOAD_BYTES, f2.filename or "Excel 2")
+        p1 = inspect_workbook_deep(b1, f1.filename or "file1.xlsx")
+        p2 = inspect_workbook_deep(b2, f2.filename or "file2.xlsx")
+        t1 = (p1.get("workbook_type") or "").lower()
+        t2 = (p2.get("workbook_type") or "").lower()
+        n1 = (f1.filename or "").lower()
+        n2 = (f2.filename or "").lower()
+        f1_is_bill = any(k in t1 or k in n1 for k in ("bill", "completion")) and "est" not in n1
+        f2_is_est = any(k in t2 or k in n2 for k in ("estimate", "abstract", "est")) and "bill" not in n2
+        if f1_is_bill or f2_is_est:
+            est_f, est_bytes, bill_f, bill_bytes = f2, b2, f1, b1
+        else:
+            est_f, est_bytes, bill_f, bill_bytes = f1, b1, f2, b2
+        est_ext = Path(est_f.filename or ".xlsx").suffix.lower()
+        bill_ext = Path(bill_f.filename or ".xlsx").suffix.lower()
+        with tempfile.TemporaryDirectory() as tmp:
+            est_p = Path(tmp) / f"est{est_ext}"
+            bill_p = Path(tmp) / f"bill{bill_ext}"
+            out_p = Path(tmp) / "Simple_Reconciled_Output.xlsx"
+            est_p.write_bytes(est_bytes)
+            bill_p.write_bytes(bill_bytes)
+            summary = reconcile_workbooks(str(est_p), str(bill_p), str(out_p))
+            out_bytes = out_p.read_bytes()
+        prefix = "VERIFIED" if summary.get("export_verified") else "DRAFT"
+        out_name = f"{prefix}_Simple_Reconciled_{datetime.now().strftime('%Y%m%d_%H%M%S')}.xlsx"
+        return {
+            "status": "completed",
+            "mode": "reconcile",
+            "filename": out_name,
+            "file_base64": base64.b64encode(out_bytes).decode("ascii"),
+            "provider": "Python + Audit Engine",
+            "summary_ta": f"இரண்டு Excel கோப்புகளும் இணைக்கப்பட்டு '{out_name}' தயாராகிவிட்டது (Matched: {summary.get('matched_items', 0)}, Verified: {summary.get('export_verified')}).",
+            "summary_en": f"Reconciled {est_f.filename} + {bill_f.filename} -> {out_name} (Matched: {summary.get('matched_items', 0)}, Verified: {summary.get('export_verified')}).",
+            "details": summary,
+        }
+
+    # Case 2: 1 Excel file -> Deep Inspect + AI Explain + Customize + Generate Separate .xlsx
+    if len(excel_files) == 1:
+        f = excel_files[0]
+        raw = await _read_upload_limited(f, MAX_UPLOAD_BYTES, "Excel file")
+        prof = inspect_workbook_deep(raw, f.filename or "workbook.xlsx")
+        tpl = prof["default_template"]
+        low_inst = (instruction or "").lower()
+        applied_notes = []
+        if "remark" in low_inst:
+            tpl["sheets"][0]["columns"].append({
+                "key": "remarks", "label": "Remarks", "align": "left", "width": 20,
+                "number_format": "@", "decimals": 0, "formula_template": "none", "custom_formula": "", "font_bold": False,
+            })
+            applied_notes.append("Added Remarks column")
+        if "2 decimal" in low_inst or "இரண்டு" in low_inst:
+            tpl["rounding"] = {"decimals": 2, "mode": "round"}
+            applied_notes.append("Set 2-decimal precision")
+        if "landscape" in low_inst:
+            tpl["print_settings"]["orientation"] = "landscape"
+            applied_notes.append("Set Landscape print layout")
+
+        ai_exp = await explain_workbook_with_ai(
+            prof,
+            action="explain",
+            user_prompt=instruction,
+            deepseek_key_override=session_deepseek,
+            gemini_key_override=session_gemini,
+            model_preference=model_pref,
+        )
+
+        rows_data = extract_all_sheet_rows(raw, f.filename or "workbook.xlsx", sheet_index=0)
+        rows_data = [row for row in rows_data if not _is_summary_total_row(row)]
+        out_stream = generate_custom_excel(tpl, rows_data=rows_data)
+        out_name = f"{Path(f.filename or 'Custom').stem}_Output_{datetime.now().strftime('%Y%m%d_%H%M%S')}.xlsx"
+        note_str = f" ({', '.join(applied_notes)})" if applied_notes else ""
+        return {
+            "status": "completed",
+            "mode": "excel_custom",
+            "filename": out_name,
+            "file_base64": base64.b64encode(out_stream.getvalue()).decode("ascii"),
+            "provider": ai_exp.get("provider", "Built-in"),
+            "summary_ta": f"'{f.filename}' ஆய்வு செய்யப்பட்டு '{out_name}' உருவாக்கப்பட்டது{note_str}.\n\n{ai_exp.get('tamil', '')}",
+            "summary_en": f"Processed '{f.filename}' -> '{out_name}'{note_str}.\n\n{ai_exp.get('english', '')}",
+        }
+
+    # Case 3: PDF / Image -> DeepSeek PDF Text Analysis (when text PDF + DeepSeek key) OR Gemini Vision
+    if media_files:
+        f0 = media_files[0]
+        raw = await _read_upload_limited(f0, 40 * 1024 * 1024, "Media file")
+        is_pdf = (f0.filename or "").lower().endswith(".pdf") or f0.content_type == "application/pdf"
+        if is_pdf:
+            pdf_pages = _extract_pdf_text(raw)
+            if pdf_pages and ds_key and ai_provider == "deepseek":
+                if model_pref == "deepseek-reasoner":
+                    ds_model = "deepseek-v4-pro"
+                elif model_pref == "deepseek-chat":
+                    ds_model = "deepseek-flash"
+                elif model_pref.startswith("deepseek-"):
+                    ds_model = model_pref
+                else:
+                    ds_model = "deepseek-flash"
+                joined_pdf = "\n\n".join(f"--- PAGE {pno} ---\n{txt[:3000]}" for pno, txt in pdf_pages[:12])
+                ds_prompt = (
+                    f"Extract civil engineering M-Book / Estimate / Bill items from this PDF text. "
+                    f"Return JSON with keys: summary_ta (Tamil explanation), summary_en (English explanation), "
+                    f"rows (list of {{description, nos_1, operator, nos_2, length, breadth, depth, direct_qty, source_page}}).\n"
+                    f"User instruction: {instruction or 'Analyze PDF and extract measurements'}\n\n{joined_pdf}"
+                )
+                payload_ds: dict[str, Any] = {
+                    "model": ds_model,
+                    "messages": [{"role": "user", "content": ds_prompt}],
+                    "thinking": {"type": "enabled" if ds_model == "deepseek-v4-pro" else "disabled"},
+                    "reasoning_effort": "high" if ds_model == "deepseek-v4-pro" else "none",
+                }
+                if ds_model == "deepseek-flash":
+                    payload_ds["response_format"] = {"type": "json_object"}
+                    payload_ds["temperature"] = 0
+                quota_ok, quota_msg = check_ai_quota()
+                if not quota_ok:
+                    raise HTTPException(status_code=429, detail=quota_msg)
+                try:
+                    async with make_async_client(timeout=90) as client:
+                        resp = await client.post(
+                            "https://api.deepseek.com/chat/completions",
+                            headers={"Authorization": f"Bearer {ds_key}"},
+                            json=payload_ds,
+                        )
+                    resp.raise_for_status()
+                    raw_txt = resp.json()["choices"][0]["message"]["content"]
+                except httpx.HTTPStatusError as exc:
+                    record_ai_usage("deepseek", "pdf_deep_analysis", ok=False, quota_exceeded=(exc.response.status_code == 429))
+                    raise HTTPException(status_code=502, detail=f"DeepSeek request failed: HTTP {exc.response.status_code}") from exc
+                except httpx.HTTPError as exc:
+                    record_ai_usage("deepseek", "pdf_deep_analysis", ok=False)
+                    raise HTTPException(status_code=502, detail="Could not reach DeepSeek. Check connectivity and retry.") from exc
+                except (ValueError, KeyError, IndexError, TypeError) as exc:
+                    record_ai_usage("deepseek", "pdf_deep_analysis", ok=False)
+                    raise HTTPException(status_code=502, detail="DeepSeek returned an unexpected response format.") from exc
+                try:
+                    parsed = _parse_json_block(raw_txt)
+                except (ValueError, TypeError) as exc:
+                    record_ai_usage("deepseek", "pdf_deep_analysis", ok=False)
+                    raise HTTPException(status_code=422, detail="DeepSeek returned an invalid analysis result (not valid JSON).") from exc
+                rows = parsed.get("rows") or []
+                rows = _rows_with_source_file(rows, f0.filename or "source.pdf")
+                out_name = None
+                file_b64 = None
+                if rows:
+                    mbook_payload = {
+                        "header": {"corporation": "ERODE CITY MUNICIPAL CORPORATION", "zone": "ZONE-III", "work_name": Path(f0.filename or "PDF").stem, "sheet_title": "PDF Extracted M-Book"},
+                        "items": [{"sl_no": 1, "specification": instruction or f"Extracted from {f0.filename}", "pages": [{"page_name": "Page 1", "measurements": rows}]}],
+                    }
+                    out_stream = engine.generate(mbook_payload)
+                    out_name = f"{Path(f0.filename or 'PDF').stem}_Output_{datetime.now().strftime('%Y%m%d_%H%M%S')}.xlsx"
+                    file_b64 = base64.b64encode(out_stream.getvalue()).decode("ascii")
+                record_ai_usage("deepseek", "pdf_deep_analysis", ok=True)
+                return {
+                    "status": "completed",
+                    "mode": "pdf_deepseek",
+                    "filename": out_name,
+                    "file_base64": file_b64,
+                    "provider": f"DeepSeek ({ds_model})",
+                    "summary_ta": parsed.get("summary_ta") or f"'{f0.filename}' PDF ({len(pdf_pages)} பக்கங்கள்) DeepSeek மூலம் ஆய்வு செய்யப்பட்டது.",
+                    "summary_en": parsed.get("summary_en") or f"Analyzed '{f0.filename}' PDF ({len(pdf_pages)} page(s)) via DeepSeek.",
+                }
+            if pdf_pages and not gem_key:
+                preview_txt = "\n".join(f"Page {p}: {t[:300]}" for p, t in pdf_pages[:4])
+                return {
+                    "status": "completed",
+                    "mode": "pdf_builtin",
+                    "filename": None,
+                    "file_base64": None,
+                    "provider": "Built-in PDF Reader",
+                    "summary_ta": f"'{f0.filename}' PDF-ல் {len(pdf_pages)} பக்கங்கள் உள்ளன. AI பகுப்பாய்வுக்கு Settings-ல் DeepSeek API Key சேர்க்கவும்.\n\n{preview_txt}",
+                    "summary_en": f"'{f0.filename}' has {len(pdf_pages)} text page(s). Add DeepSeek API Key in Settings for deep AI extraction.\n\n{preview_txt}",
+                }
+
+        if not gem_key:
+            raise HTTPException(status_code=503, detail="Scanned PDF/Image extraction requires GEMINI_API_KEY (or DeepSeek API Key for text PDFs).")
+        quota_ok, quota_msg = check_ai_quota()
+        if not quota_ok:
+            raise HTTPException(status_code=429, detail=quota_msg)
+        mime = f0.content_type or ("application/pdf" if is_pdf else "image/jpeg")
+        schema = {
+            "type": "object", "properties": {"rows": {"type": "array", "items": {"type": "object", "properties": {
+                "description": {"type": "string"}, "nos_1": {"type": ["number", "null"]},
+                "operator": {"type": "string"}, "nos_2": {"type": ["number", "null"]},
+                "length": {"type": ["number", "null"]}, "breadth": {"type": ["number", "null"]},
+                "depth_text": {"type": ["string", "null"]}, "depth": {"type": ["number", "null"]},
+                "direct_qty": {"type": ["number", "null"]}, "source_page": {"type": "integer"}, "confidence": {"type": "number"}
+            }, "required": ["description", "nos_1", "operator", "nos_2", "length", "breadth", "depth_text", "depth", "direct_qty", "source_page", "confidence"]}}},
+            "notes": {"type": "string"}
+        }
+        prompt = f"Extract civil M-Book measurements accurately. Never invent missing digits. User note: {instruction or 'Extract all rows'}"
+        payload = {"contents": [{"parts": [{"text": prompt}, {"inline_data": {"mime_type": mime, "data": base64.b64encode(raw).decode("ascii")}}]}], "generationConfig": {"response_mime_type": "application/json", "response_schema": schema}}
+        gem_model = model_pref if model_pref.startswith("gemini-") else "gemini-2.5-flash"
+        try:
+            async with make_async_client(timeout=120) as client:
+                resp = await client.post(f"https://generativelanguage.googleapis.com/v1beta/models/{gem_model}:generateContent", params={"key": gem_key}, json=payload)
+            resp.raise_for_status()
+            raw_gem_text = resp.json()["candidates"][0]["content"]["parts"][0]["text"]
+        except httpx.HTTPStatusError as exc:
+            record_ai_usage("gemini", "vision_extract", ok=False, quota_exceeded=(exc.response.status_code == 429))
+            raise HTTPException(status_code=502, detail=f"Gemini request failed: HTTP {exc.response.status_code}") from exc
+        except httpx.HTTPError as exc:
+            record_ai_usage("gemini", "vision_extract", ok=False)
+            raise HTTPException(status_code=502, detail="Could not reach Gemini. Check connectivity and retry.") from exc
+        except (ValueError, KeyError, IndexError, TypeError) as exc:
+            record_ai_usage("gemini", "vision_extract", ok=False)
+            raise HTTPException(status_code=502, detail="Gemini returned an unexpected response format.") from exc
+        try:
+            extracted = _parse_json_block(raw_gem_text)
+        except (ValueError, TypeError) as exc:
+            record_ai_usage("gemini", "vision_extract", ok=False)
+            raise HTTPException(status_code=422, detail="Gemini returned invalid extraction data (not valid JSON).") from exc
+        record_ai_usage("gemini", "vision_extract", ok=True)
+        rows = extracted.get("rows") or []
+        rows = _rows_with_source_file(rows, f0.filename or "scan")
+        mbook_payload = {
+            "header": {"corporation": "ERODE CITY MUNICIPAL CORPORATION", "zone": "ZONE-III", "work_name": Path(f0.filename or "Scan").stem, "sheet_title": "Extracted M-Book"},
+            "items": [{"sl_no": 1, "specification": instruction or f"Extracted from {f0.filename}", "pages": [{"page_name": "Page 1", "measurements": rows}]}],
+        }
+        out_stream = engine.generate(mbook_payload)
+        out_name = f"MBook_Extracted_{datetime.now().strftime('%Y%m%d_%H%M%S')}.xlsx"
+        return {
+            "status": "completed",
+            "mode": "vision_extract",
+            "filename": out_name,
+            "file_base64": base64.b64encode(out_stream.getvalue()).decode("ascii"),
+            "provider": f"Gemini ({gem_model})",
+            "summary_ta": f"'{f0.filename}' படத்திலிருந்து {len(rows)} அளவீட்டு வரிகள் எடுக்கப்பட்டு '{out_name}' தயாராகிவிட்டது.",
+            "summary_en": f"Extracted {len(rows)} row(s) from '{f0.filename}' -> '{out_name}'.",
+        }
+
+    # Case 4: Instruction only (no file) -> DeepSeek / Gemini / Offline Reasoning
+    if not instruction.strip():
+        raise HTTPException(status_code=422, detail="Attach an Excel/Image/PDF file or enter an instruction.")
+    cmd = await execute_voice_command(
+        instruction.strip(),
+        {},
+        preferred_provider=ai_provider,
+        preferred_model=model_pref,
+        deepseek_key_override=ds_key,
+        gemini_key_override=gem_key,
+    )
+    return {
+        "status": "completed",
+        "mode": "chat_only",
+        "filename": None,
+        "file_base64": None,
+        "provider": cmd.get("agent_used", "Built-in"),
+        "summary_ta": cmd.get("voice_feedback") or cmd.get("message") or cmd.get("clarification") or "முடிந்தது.",
+        "summary_en": cmd.get("message") or cmd.get("clarification") or f"Action: {cmd.get('action')}",
+        "command": cmd,
     }
 
 
@@ -241,7 +983,7 @@ async def analyze_uploaded_template(file: UploadFile = File(...)):
 
 
 @app.post("/api/v1/interpret-command")
-async def interpret_command(payload: dict = Body(...)):
+async def interpret_command(request: Request, payload: dict = Body(...)):
     """Translate one spoken instruction into a constrained app action with multi-provider cascade."""
     transcript = str(payload.get("transcript", "")).strip()
     if not transcript or len(transcript) > 2000:
@@ -249,20 +991,34 @@ async def interpret_command(payload: dict = Body(...)):
     context = payload.get("context", {})
     if not isinstance(context, dict):
         context = {}
-    provider = payload.get("provider")  # 'deepseek', 'gemini', or None
+    selected_provider, selected_model, s_ds, s_gem = _request_ai_selection(request)
+    provider = payload.get("provider") or selected_provider
     try:
-        command = await execute_voice_command(transcript, context, preferred_provider=provider)
+        command = await execute_voice_command(
+            transcript,
+            context,
+            preferred_provider=provider,
+            preferred_model=selected_model,
+            deepseek_key_override=s_ds,
+            gemini_key_override=s_gem,
+        )
         return {"command": command}
     except Exception as exc:
         raise HTTPException(status_code=502, detail=f"Could not understand this instruction. ({type(exc).__name__})") from exc
 
 
 @app.post("/api/v1/extract-measurement")
-async def extract_measurement(file: UploadFile = File(...), instruction: str = Form("Extract civil measurement rows")):
+async def extract_measurement(request: Request, file: UploadFile = File(...), instruction: str = Form("Extract civil measurement rows")):
     """Extracts a photo/PDF into preview JSON. It never edits Excel directly."""
-    api_key = os.getenv("GEMINI_API_KEY")
+    provider, model, _ds_key, selected_gemini_key = _request_ai_selection(request)
+    if provider != "gemini":
+        raise HTTPException(status_code=422, detail="Image/PDF vision extraction requires Google Gemini. Select Gemini in Settings.")
+    api_key = selected_gemini_key or os.getenv("GEMINI_API_KEY")
     if not api_key:
         raise HTTPException(status_code=503, detail="GEMINI_API_KEY is not configured")
+    quota_ok, quota_msg = check_ai_quota()
+    if not quota_ok:
+        raise HTTPException(status_code=429, detail=quota_msg)
     allowed = {"image/jpeg", "image/png", "image/webp", "application/pdf"}
     if file.content_type not in allowed:
         raise HTTPException(status_code=415, detail="Upload JPG, PNG, WEBP or PDF")
@@ -280,15 +1036,26 @@ async def extract_measurement(file: UploadFile = File(...), instruction: str = F
     page_instruction = "Use the actual 1-based PDF page number for source_page." if file.content_type == "application/pdf" else "Set source_page to 1 for this image."
     prompt = f"""You extract civil M-Book measurements. Read the uploaded site note exactly; do not average values. Preserve deductions as negative nos_1. Return only JSON matching the schema. {page_instruction} If unclear, use null and lower confidence. User instruction: {instruction}"""
     payload = {"contents": [{"parts": [{"text": prompt}, {"inline_data": {"mime_type": file.content_type, "data": base64.b64encode(raw).decode("ascii")}}]}], "generationConfig": {"response_mime_type": "application/json", "response_schema": schema}}
-    url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent"
+    url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
     try:
-        async with httpx.AsyncClient(timeout=120) as client:
+        async with make_async_client(timeout=120) as client:
             response = await client.post(url, params={"key": api_key}, json=payload)
         response.raise_for_status()
         body = response.json()
+        usage_meta = body.get("usageMetadata") or {}
+        record_ai_usage(
+            "gemini", "vision_extract",
+            prompt_tokens=usage_meta.get("promptTokenCount", 0),
+            completion_tokens=usage_meta.get("candidatesTokenCount", 0),
+            ok=True,
+        )
         text = body["candidates"][0]["content"]["parts"][0]["text"]
         return {"filename": file.filename, "files": [file.filename], "preview": json.loads(text), "requires_approval": True}
+    except httpx.HTTPStatusError as exc:
+        record_ai_usage("gemini", "vision_extract", ok=False, quota_exceeded=(exc.response.status_code == 429))
+        raise HTTPException(status_code=502, detail=f"AI extraction failed: HTTP {exc.response.status_code}")
     except Exception as exc:
+        record_ai_usage("gemini", "vision_extract", ok=False)
         raise HTTPException(status_code=502, detail=f"AI extraction failed: {exc}")
 
 
@@ -308,11 +1075,17 @@ def _clean_scan(raw: bytes) -> bytes:
 
 
 @app.post("/api/v1/extract-measurements-batch")
-async def extract_measurements_batch(files: list[UploadFile] = File(...), instruction: str = Form("Extract civil measurement rows in page order")):
+async def extract_measurements_batch(request: Request, files: list[UploadFile] = File(...), instruction: str = Form("Extract civil measurement rows in page order")):
     """Batch scanner endpoint for up to 25 image pages; returns preview JSON only."""
-    api_key = os.getenv("GEMINI_API_KEY")
+    provider, model, _ds_key, selected_gemini_key = _request_ai_selection(request)
+    if provider != "gemini":
+        raise HTTPException(status_code=422, detail="Batch image extraction requires Google Gemini. Select Gemini in Settings.")
+    api_key = selected_gemini_key or os.getenv("GEMINI_API_KEY")
     if not api_key:
         raise HTTPException(status_code=503, detail="GEMINI_API_KEY is not configured")
+    quota_ok, quota_msg = check_ai_quota()
+    if not quota_ok:
+        raise HTTPException(status_code=429, detail=quota_msg)
     if not 1 <= len(files) <= 25:
         raise HTTPException(status_code=422, detail="Upload between 1 and 25 image pages")
     parts = [{"text": f"{instruction}. There are {len(files)} pages. Preserve upload order and do not average values."}]
@@ -329,8 +1102,8 @@ async def extract_measurements_batch(files: list[UploadFile] = File(...), instru
     schema = {"type":"object","properties":{"rows":{"type":"array","items":{"type":"object","properties":{"description":{"type":"string"},"nos_1":{"type":["number","null"]},"operator":{"type":"string"},"nos_2":{"type":["number","null"]},"length":{"type":["number","null"]},"breadth":{"type":["number","null"]},"depth_text":{"type":["string","null"]},"depth":{"type":["number","null"]},"direct_qty":{"type":["number","null"]},"source_page":{"type":"integer"},"confidence":{"type":"number"}},"required":["description","nos_1","operator","nos_2","length","breadth","depth_text","depth","direct_qty","source_page","confidence"]}},"notes":{"type":"string"}}}
     payload = {"contents": [{"parts": parts}], "generationConfig": {"response_mime_type":"application/json", "response_schema":schema}}
     try:
-        async with httpx.AsyncClient(timeout=180) as client:
-            response = await client.post("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent", params={"key":api_key}, json=payload)
+        async with make_async_client(timeout=180) as client:
+            response = await client.post(f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent", params={"key":api_key}, json=payload)
         response.raise_for_status()
         text = response.json()["candidates"][0]["content"]["parts"][0]["text"]
         return {"filename":"batch-scan", "files":[file.filename for file in files], "page_count":len(files), "preview":json.loads(text), "requires_approval":True}
@@ -339,9 +1112,12 @@ async def extract_measurements_batch(files: list[UploadFile] = File(...), instru
 
 
 @app.post("/api/v1/assistant-scan")
-async def assistant_scan(files: list[UploadFile] = File(...), instruction: str = Form("Read the measurements exactly")):
+async def assistant_scan(request: Request, files: list[UploadFile] = File(...), instruction: str = Form("Read the measurements exactly")):
     """Use image context and a spoken instruction together to prepare a measurement preview."""
-    api_key = os.getenv("DEEPSEEK_API_KEY")
+    provider, model, selected_deepseek_key, _gemini_key = _request_ai_selection(request)
+    if provider != "deepseek":
+        raise HTTPException(status_code=422, detail="DeepSeek scan assistant requires DeepSeek to be selected in Settings.")
+    api_key = selected_deepseek_key or os.getenv("DEEPSEEK_API_KEY")
     if not api_key:
         raise HTTPException(status_code=503, detail="Image instruction assistant is not configured")
     if not 1 <= len(files) <= 25:
@@ -360,11 +1136,11 @@ async def assistant_scan(files: list[UploadFile] = File(...), instruction: str =
         content.append({"type": "text", "text": f"IMAGE PAGE {page_no}: {upload.filename}"})
         content.append({"type": "image_url", "image_url": {"url": f"data:{mime};base64,{base64.b64encode(raw).decode('ascii')}", "detail": "high"}})
     try:
-        async with httpx.AsyncClient(timeout=180) as client:
+        async with make_async_client(timeout=180) as client:
             response = await client.post(
                 "https://api.deepseek.com/chat/completions",
                 headers={"Authorization": f"Bearer {api_key}"},
-                json={"model": "deepseek-chat", "messages": [{"role": "user", "content": content}], "response_format": {"type": "json_object"}, "temperature": 0, "max_tokens": 12000},
+                json={"model": model, "messages": [{"role": "user", "content": content}], "response_format": {"type": "json_object"}, "temperature": 0, "max_tokens": 12000},
             )
         response.raise_for_status()
         result = json.loads(response.json()["choices"][0]["message"]["content"])
@@ -533,7 +1309,7 @@ def build_bill_endpoint(payload: dict = Body(...)):
 
 
 @app.post("/api/v1/explain-excel")
-async def explain_excel_endpoint(file: UploadFile = File(...), question: str = Form("Summarize sheets, totals, and any issues")):
+async def explain_excel_endpoint(request: Request, file: UploadFile = File(...), question: str = Form("Summarize sheets, totals, and any issues")):
     """Inspect an uploaded Excel (.xlsx) and explain its structure/totals using Gemini (or local summary fallback)."""
     if Path(file.filename or "").suffix.lower() != ".xlsx":
         raise HTTPException(status_code=415, detail="Upload an .xlsx file")
@@ -549,20 +1325,30 @@ async def explain_excel_endpoint(file: UploadFile = File(...), question: str = F
         f"Workbook '{file.filename}' has {len(sheets_info)} sheet(s): {', '.join(sheets_info.keys())}. "
         f"Audit status: {audit['status']} (items checked: {audit['items_checked']}, findings: {audit['finding_count']})."
     )
-    api_key = os.getenv("GEMINI_API_KEY")
+    provider, model, selected_deepseek_key, selected_gemini_key = _request_ai_selection(request)
+    if provider == "builtin":
+        return {"source": "local_analyzer", "explanation": local_summary, "sheets": sheets_info, "audit": audit}
+    api_key = (selected_deepseek_key or os.getenv("DEEPSEEK_API_KEY")) if provider == "deepseek" else (selected_gemini_key or os.getenv("GEMINI_API_KEY"))
     if not api_key:
         return {"source": "local_analyzer", "explanation": local_summary, "sheets": sheets_info, "audit": audit}
     try:
         prompt = f"Explain this civil engineering Excel workbook concisely for the user. Question: {question}\nSummary: {local_summary}\nTop findings: {json.dumps(audit['findings'][:5])}"
-        async with httpx.AsyncClient(timeout=30) as client:
-            resp = await client.post(
-                "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent",
-                params={"key": api_key},
-                json={"contents": [{"parts": [{"text": prompt}]}]},
-            )
+        async with make_async_client(timeout=30) as client:
+            if provider == "deepseek":
+                resp = await client.post(
+                    "https://api.deepseek.com/chat/completions",
+                    headers={"Authorization": f"Bearer {api_key}"},
+                    json={"model": model, "messages": [{"role": "user", "content": prompt}]},
+                )
+            else:
+                resp = await client.post(
+                    f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
+                    params={"key": api_key},
+                    json={"contents": [{"parts": [{"text": prompt}]}]},
+                )
         resp.raise_for_status()
-        text = resp.json()["candidates"][0]["content"]["parts"][0]["text"]
-        return {"source": "gemini", "explanation": text, "sheets": sheets_info, "audit": audit}
+        text = resp.json()["choices"][0]["message"]["content"] if provider == "deepseek" else resp.json()["candidates"][0]["content"]["parts"][0]["text"]
+        return {"source": f"{provider}:{model}", "explanation": text, "sheets": sheets_info, "audit": audit}
     except Exception:
         return {"source": "local_analyzer", "explanation": local_summary, "sheets": sheets_info, "audit": audit}
 
@@ -610,14 +1396,22 @@ async def studio_inspect_workbook(
 
 
 @app.post("/api/v1/studio/explain")
-async def studio_explain_workbook(payload: dict = Body(...)):
+async def studio_explain_workbook(request: Request, payload: dict = Body(...)):
     """Explain an inspected workbook in Tamil/English using active AI provider or Built-in analyzer."""
     profile = payload.get("profile")
     if not isinstance(profile, dict):
         raise HTTPException(status_code=422, detail="Inspected workbook profile is required")
     action = str(payload.get("action") or "explain")
     question = str(payload.get("question") or "")
-    return await explain_workbook_with_ai(profile, action=action, user_prompt=question)
+    _provider, selected_model, selected_ds_key, selected_gemini_key = _request_ai_selection(request)
+    return await explain_workbook_with_ai(
+        profile,
+        action=action,
+        user_prompt=question,
+        deepseek_key_override=selected_ds_key,
+        gemini_key_override=selected_gemini_key,
+        model_preference=selected_model,
+    )
 
 
 @app.post("/api/v1/studio/compare")

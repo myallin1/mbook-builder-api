@@ -9,7 +9,9 @@ import os
 import re
 from typing import Any
 import httpx
+from http_client import make_async_client
 from measurement_calc import calculate_measurement
+from ai_router import check_ai_quota, get_ai_config, record_ai_usage
 
 
 SYSTEM_PROMPT = """You are Chitti, the user's friendly Tamil/English M-Book companion. Map a spoken or typed civil M-Book instruction into a JSON action for a user interface. For a general question about the current project, respond with action=reply and a short message grounded in the supplied context.
@@ -264,13 +266,13 @@ def parse_offline_command(transcript: str, context: dict | None = None) -> dict[
     }
 
 
-async def parse_deepseek_command(transcript: str, context: dict, api_key: str) -> dict[str, Any]:
+async def parse_deepseek_command(transcript: str, context: dict, api_key: str, model: str = "deepseek-flash") -> dict[str, Any]:
     """Call DeepSeek Flash for reasoning and JSON action generation."""
     context_json = json.dumps(context, ensure_ascii=False)[:30000]
     user_prompt = f"Spoken instruction: {transcript}\nCurrent visible project context (JSON): {context_json}"
     
     payload = {
-        "model": "deepseek-flash",
+        "model": model,
         "messages": [
             {"role": "system", "content": SYSTEM_PROMPT},
             {"role": "user", "content": user_prompt}
@@ -280,7 +282,7 @@ async def parse_deepseek_command(transcript: str, context: dict, api_key: str) -
         "max_tokens": 800
     }
     
-    async with httpx.AsyncClient(timeout=30) as client:
+    async with make_async_client(timeout=30) as client:
         resp = await client.post(
             "https://api.deepseek.com/chat/completions",
             headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
@@ -292,7 +294,7 @@ async def parse_deepseek_command(transcript: str, context: dict, api_key: str) -
         return json.loads(content)
 
 
-async def parse_gemini_command(transcript: str, context: dict, api_key: str) -> dict[str, Any]:
+async def parse_gemini_command(transcript: str, context: dict, api_key: str, model: str = "gemini-2.5-flash") -> dict[str, Any]:
     """Call Gemini 2.5 Flash API with response schema for structured action generation."""
     context_json = json.dumps(context, ensure_ascii=False)[:30000]
     prompt = f"{SYSTEM_PROMPT}\n\nSpoken instruction: {transcript}\nCurrent project context: {context_json}"
@@ -335,8 +337,8 @@ async def parse_gemini_command(transcript: str, context: dict, api_key: str) -> 
         }
     }
     
-    url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent"
-    async with httpx.AsyncClient(timeout=30) as client:
+    url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
+    async with make_async_client(timeout=30) as client:
         resp = await client.post(url, params={"key": api_key}, json=payload)
         resp.raise_for_status()
         body = resp.json()
@@ -344,34 +346,63 @@ async def parse_gemini_command(transcript: str, context: dict, api_key: str) -> 
         return json.loads(content)
 
 
-async def execute_voice_command(transcript: str, context: dict, preferred_provider: str | None = None) -> dict[str, Any]:
+async def execute_voice_command(
+    transcript: str,
+    context: dict,
+    preferred_provider: str | None = None,
+    preferred_model: str | None = None,
+    deepseek_key_override: str = "",
+    gemini_key_override: str = "",
+) -> dict[str, Any]:
     """Execute voice command with automatic fallback cascade: DeepSeek -> Gemini -> Offline."""
-    deepseek_key = os.getenv("DEEPSEEK_API_KEY")
-    gemini_key = os.getenv("GEMINI_API_KEY")
-    
+    cfg = get_ai_config()
+    deepseek_key = (deepseek_key_override or os.getenv("DEEPSEEK_API_KEY") or "").strip()
+    gemini_key = (gemini_key_override or os.getenv("GEMINI_API_KEY") or "").strip()
+    reasoning_pref = (preferred_provider or cfg["reasoning_provider"] or "deepseek").lower()
+
     agent_used = "offline"
     command = None
-    
-    # 1. Try DeepSeek if key is present or requested
-    if (preferred_provider == "deepseek" or not preferred_provider) and deepseek_key:
-        try:
-            command = await parse_deepseek_command(transcript, context, deepseek_key)
-            agent_used = "DeepSeek (V3)"
-        except Exception as e:
-            command = None
+    quota_ok, _ = check_ai_quota()
 
-    # 2. Try Gemini if DeepSeek was unavailable or Gemini requested
-    if not command and gemini_key:
-        try:
-            command = await parse_gemini_command(transcript, context, gemini_key)
-            agent_used = "Gemini (2.5 Flash)"
-        except Exception as e:
-            command = None
+    if reasoning_pref in ("builtin", "local", "offline", "local_backend"):
+        # Local Backend: explicitly no external AI call, even if server env keys exist.
+        provider_order = []
+    else:
+        provider_order = [reasoning_pref] if reasoning_pref in ("deepseek", "gemini") else ["deepseek", "gemini"]
+    if quota_ok:
+        for prov in provider_order:
+            if prov == "deepseek" and deepseek_key:
+                try:
+                    model = preferred_model if (preferred_model or "").startswith("deepseek") else "deepseek-flash"
+                    command = await parse_deepseek_command(transcript, context, deepseek_key, model=model)
+                    agent_used = "DeepSeek (Reasoning)"
+                    record_ai_usage("deepseek", "reasoning_command", ok=True)
+                    break
+                except httpx.HTTPStatusError as exc:
+                    record_ai_usage("deepseek", "reasoning_command", ok=False, quota_exceeded=(exc.response.status_code == 429))
+                    command = None
+                except Exception:
+                    record_ai_usage("deepseek", "reasoning_command", ok=False)
+                    command = None
+            elif prov == "gemini" and gemini_key:
+                try:
+                    model = preferred_model if (preferred_model or "").startswith("gemini-") else "gemini-2.5-flash"
+                    command = await parse_gemini_command(transcript, context, gemini_key, model=model)
+                    agent_used = "Gemini (2.5 Flash)"
+                    record_ai_usage("gemini", "reasoning_command", ok=True)
+                    break
+                except httpx.HTTPStatusError as exc:
+                    record_ai_usage("gemini", "reasoning_command", ok=False, quota_exceeded=(exc.response.status_code == 429))
+                    command = None
+                except Exception:
+                    record_ai_usage("gemini", "reasoning_command", ok=False)
+                    command = None
 
     # 3. Resilient Offline Heuristic Engine (Always guaranteed to work!)
     if not command:
         command = parse_offline_command(transcript, context)
         agent_used = "Offline Built-in"
+        record_ai_usage("built_in", "reasoning_command", ok=True)
 
     allowed_actions = {
         "update_field", "add_row", "add_rows_batch", "set_specification", "set_rate", "set_note_total",

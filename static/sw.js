@@ -1,10 +1,11 @@
 // Bump this whenever the HTML/JS shell changes.  Otherwise a phone can keep
 // running an older Chitti build indefinitely from the service-worker cache.
-const CACHE_NAME = "mbook-pwa-v2";
+const CACHE_NAME = "mbook-pwa-v7";
 const STATIC_ASSETS = [
     "/",
     "/static/index.html",
     "/static/app.js",
+    "/static/scanner.js",
     "/static/manifest.json"
 ];
 
@@ -44,7 +45,7 @@ self.addEventListener("fetch", event => {
     }
     // The app shell is cache-first for offline use, but always revalidate the
     // document and JS so an updated build reaches the user after a refresh.
-    if (url.pathname === "/" || url.pathname === "/static/index.html" || url.pathname === "/static/app.js") {
+    if (url.pathname === "/" || url.pathname === "/static/index.html" || url.pathname === "/static/app.js" || url.pathname === "/static/scanner.js") {
         event.respondWith(
             fetch(event.request).then(res => {
                 if (res.ok) {

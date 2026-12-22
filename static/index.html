@@ -4,11 +4,24 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Civil M-Book & Working Sheet App</title>
+    <title>M-Book Builder — Civil Engineering Suite</title>
+    <link rel="icon"
+        href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📐</text></svg>">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Tamil:wght@400;500;600;700&display=swap"
+        rel="stylesheet" media="print" onload="this.media='all'">
+    <noscript>
+        <link
+            href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Tamil:wght@400;500;600;700&display=swap"
+            rel="stylesheet">
+    </noscript>
     <link rel="manifest" href="/static/manifest.json">
     <meta name="theme-color" content="#1e3a8a">
     <style>
         :root {
+            --font-sans: 'Inter', 'Noto Sans Tamil', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
             --primary: #1e3a8a;
             --primary-light: #3b82f6;
             --secondary: #059669;
@@ -27,11 +40,32 @@
             padding: 0;
         }
 
+        html,
         body {
-            font-family: 'Book Antiqua', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            font-family: var(--font-sans);
+            font-size: 15px;
+            line-height: 1.5;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
             background: var(--bg);
             color: var(--text-main);
             padding-bottom: 90px;
+        }
+
+        input,
+        textarea,
+        select,
+        button {
+            font-family: var(--font-sans);
+            font-size: 0.92rem;
+            line-height: 1.4;
+        }
+
+        h1,
+        h2,
+        h3 {
+            letter-spacing: -0.015em;
+            line-height: 1.3;
         }
 
         /* Top Header */
@@ -411,8 +445,25 @@
             margin: 10px 0;
         }
 
-        .workspace[hidden] {
-            display: none;
+        .workspace[hidden],
+        #scannerModal[hidden],
+        #scannerLibraryModal[hidden],
+        #simpleAttachMenu[hidden] {
+            display: none !important;
+        }
+
+        .simple-icon-button {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 44px;
+            height: 44px;
+            min-width: 44px;
+            min-height: 44px;
+            border: none;
+            border-radius: 50%;
+            cursor: pointer;
+            flex-shrink: 0;
         }
 
         .bottom-nav {
@@ -699,27 +750,277 @@
             .status-message {
                 display: none;
             }
+
+            html,
+            body {
+                font-size: 14px;
+            }
+
+            header {
+                padding: 10px 12px;
+            }
+
+            header h1 {
+                font-size: 1.02rem;
+            }
+
+            header p {
+                display: none;
+            }
+
+            .header-content {
+                gap: 6px;
+                flex-wrap: nowrap;
+            }
+
+            .header-actions .btn {
+                padding: 6px 9px !important;
+                font-size: 0.78rem !important;
+                min-height: 32px;
+            }
+
+            .card {
+                padding: 14px;
+                border-radius: 12px;
+            }
+
+            input,
+            textarea,
+            select {
+                font-size: 16px !important;
+                min-height: 38px;
+            }
+
+            .btn {
+                font-size: 0.86rem;
+                padding: 9px 12px;
+                border-radius: 8px;
+            }
+
+            #simpleComposerBar {
+                padding: 8px 10px calc(8px + env(safe-area-inset-bottom, 0px)) !important;
+            }
         }
+        .modern-icon { width:20px; height:20px; display:inline-block; vertical-align:-4px; flex:0 0 auto; }
+        .modern-icon use, .modern-icon path, .modern-icon rect, .modern-icon circle, .modern-icon line, .modern-icon polyline { vector-effect:non-scaling-stroke; }
+        .icon-label { display:inline-flex; align-items:center; gap:7px; }
+        .simple-icon-button .modern-icon { width:22px; height:22px; vertical-align:0; display:block; }
+        [data-scanner-longpress], .simple-icon-button { -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; }
     </style>
 </head>
 
 <body>
 
+    <svg aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden">
+        <symbol id="i-settings" viewBox="0 0 24 24"><path d="M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06-2.83 2.83-.06-.06A1.7 1.7 0 0 0 15 19.4a1.7 1.7 0 0 0-1 .6 1.7 1.7 0 0 0-.4 1.1V21H9.6v-.1A1.7 1.7 0 0 0 8.5 19.3a1.7 1.7 0 0 0-1.88.34l-.06.06-2.83-2.83.06-.06A1.7 1.7 0 0 0 4.1 15a1.7 1.7 0 0 0-.6-1 1.7 1.7 0 0 0-1.1-.4H2.3V9.6h.1A1.7 1.7 0 0 0 4 8.5a1.7 1.7 0 0 0-.34-1.88l-.06-.06 2.83-2.83.06.06A1.7 1.7 0 0 0 8.4 4.1a1.7 1.7 0 0 0 1-.6A1.7 1.7 0 0 0 9.8 2.4V2.3h4v.1A1.7 1.7 0 0 0 15 4a1.7 1.7 0 0 0 1.88-.34l.06-.06 2.83 2.83-.06.06A1.7 1.7 0 0 0 19.4 8.4a1.7 1.7 0 0 0 .6 1 1.7 1.7 0 0 0 1.1.4h.1v4h-.1a1.7 1.7 0 0 0-1.7 1.2Z" fill="none" stroke="currentColor" stroke-width="1.7"/></symbol>
+        <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 20V10m6 10V4m6 16v-7m4 7H2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+        <symbol id="i-reconcile" viewBox="0 0 24 24"><path d="M7 3h10v4H7zM5 5H3v16h14v-2M9 11h10m-3-3 3 3-3 3M15 18H5m3 3-3-3 3-3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+        <symbol id="i-file" viewBox="0 0 24 24"><path d="M6 2h8l4 4v16H6zM14 2v5h5M9 12h6m-6 4h6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+        <symbol id="i-camera" viewBox="0 0 24 24"><path d="M4 7h4l1.5-2h5L16 7h4v12H4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="13" r="4" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+        <symbol id="i-paperclip" viewBox="0 0 24 24"><path d="m8 12 6.6-6.6a3 3 0 0 1 4.2 4.2l-8.5 8.5a5 5 0 0 1-7.1-7.1l8-8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+        <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="12" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4m-4 0h8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+        <symbol id="i-send" viewBox="0 0 24 24"><path d="m3 3 18 9-18 9 4-9zM7 12h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></symbol>
+    </svg>
+
     <header>
         <div class="header-content">
             <div>
-                <h1>Civil M-Book & Working Sheet</h1>
-                <p>Municipal Corporation / PWD Measurement & Audit Engine</p>
+                <h1 data-en="M-Book AI" data-ta="M-Book AI">M-Book AI</h1>
+                <p data-en="Civil Engineering Assistant" data-ta="சிவில் பொறியியல் உதவியாளர்">Civil Engineering
+                    Assistant</p>
             </div>
-            <div>
-                <button class="btn btn-secondary" onclick="loadSampleData()">🔄 Load Sample (15 Items & 24
-                    Pages)</button>
+            <div class="header-actions" style="display:flex;gap:6px;flex-wrap:nowrap;align-items:center;">
+                <button id="topLangBtn" class="btn btn-secondary btn-sm" onclick="toggleLanguage()"
+                    style="background:rgba(255,255,255,0.16);color:#fff;border:1px solid rgba(255,255,255,0.3);">தமிழ்</button>
+                <button id="simpleSettingsTopBtn" class="btn btn-secondary btn-sm" onclick="toggleSimpleSettings()"
+                    style="background:rgba(255,255,255,0.16);color:#fff;border:1px solid rgba(255,255,255,0.3);"
+                    title="Settings" aria-label="Settings"><svg class="modern-icon"><use href="#i-settings"/></svg></button>
+                <button id="simpleModeToggleBtn" class="btn btn-primary btn-sm" onclick="toggleSimpleMode()"
+                    style="background:#0f766e;border:1px solid #14b8a6;" data-en="Full" data-ta="முழு">Full</button>
+                <button id="loadSampleBtn" class="btn btn-secondary btn-sm" onclick="loadSampleData()"
+                    style="display:none;" data-en="Sample" data-ta="மாதிரி">Sample</button>
             </div>
         </div>
     </header>
 
     <div class="container">
-        <section id="mbookWorkspace" class="workspace">
+        <!-- Simple Mode Workspace (Clean ChatGPT/Gemini Enterprise Chat Interface) -->
+        <section id="simpleWorkspace" class="workspace" style="max-width:780px;margin:0 auto;padding-bottom:130px;">
+            <!-- Live server / AI provider status (tap to open Settings) -->
+            <button id="simpleStatusPill" type="button" onclick="toggleSimpleSettings()"
+                style="display:flex;align-items:center;gap:8px;width:100%;margin-bottom:12px;padding:8px 12px;border:1px solid #cbd5e1;border-radius:10px;background:#ffffff;color:#0f172a;font-size:0.82rem;text-align:left;cursor:pointer;"
+                title="API & Server Settings" aria-label="API & Server Settings">
+                <span id="simpleStatusDot" style="width:8px;height:8px;border-radius:50%;background:#94a3b8;flex:0 0 auto;"></span>
+                <span id="simpleStatusText" style="flex:1;line-height:1.35;">Checking server…</span>
+                <span aria-hidden="true" style="opacity:0.55;">⚙️</span>
+            </button>
+            <!-- Collapsible Session Settings -->
+            <div id="simpleSettingsPanel" hidden
+                style="margin-bottom:14px;padding:14px;background:#ffffff;border:1px solid #cbd5e1;border-radius:12px;font-size:0.88rem;box-shadow:0 4px 12px rgba(15,23,42,0.06);">
+                <div
+                    style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:8px;flex-wrap:wrap;">
+                    <strong data-en="API & Server Settings" data-ta="API மற்றும் சர்வர் அமைப்புகள்">API &amp; Server
+                        Settings</strong>
+                    <div style="display:flex;gap:6px;">
+                        <button class="btn btn-secondary btn-sm" onclick="configureBackendApiUrl()"
+                            data-en="Backend URL / Token" data-ta="சர்வர் URL / Token">Backend URL / Token</button>
+                        <button class="btn btn-secondary btn-sm" onclick="toggleSimpleSettings()" data-en="Close"
+                            data-ta="மூடு">Close</button>
+                    </div>
+                </div>
+                <div class="meta-grid" style="grid-template-columns:1fr;gap:10px;">
+                    <div class="form-group" style="margin:0;">
+                        <label for="simpleProviderSelect" data-en="1. Main Power Switch (Backend / AI Provider)" data-ta="1. மேன் பவர் ஸ்விட்ச் (பேக்கெண்ட் / AI Provider)">1. Main Power Switch (Backend / AI Provider)</label>
+                        <select id="simpleProviderSelect" class="form-control" onchange="onSimpleProviderChange()">
+                            <option value="builtin" data-en="Local Backend (no API key)" data-ta="லோக்கல் பேக்கெண்ட் (API Key தேவையில்லை)">Local Backend (no API key)</option>
+                            <option value="deepseek" data-en="DeepSeek (API Key)" data-ta="DeepSeek (API Key)">DeepSeek (API Key)</option>
+                            <option value="gemini" data-en="Google Gemini (API Key)" data-ta="Google Gemini (API Key)">Google Gemini (API Key)</option>
+                        </select>
+                    </div>
+                    <div id="simpleDeepSeekKeyGroup" class="form-group" style="margin:0;">
+                        <label for="simpleDeepSeekKey" data-en="2. DeepSeek API Key (Saved on this device)"
+                            data-ta="2. DeepSeek API Key (இந்தச் சாதனத்தில் சேமிக்கப்படும்)">2. DeepSeek API Key (Saved on
+                            this device)</label>
+                        <input id="simpleDeepSeekKey" type="password" class="form-control" placeholder="sk-..."
+                            onchange="refreshSimpleProviderModels(true)">
+                    </div>
+                    <div id="simpleGeminiKeyGroup" class="form-group" style="margin:0;" hidden>
+                        <label for="simpleGeminiKey" data-en="2. Gemini API Key (Saved on this device)"
+                            data-ta="2. Gemini API Key (இந்தச் சாதனத்தில் சேமிக்கப்படும்)">2. Gemini API Key (Saved on this
+                            device)</label>
+                        <input id="simpleGeminiKey" type="password" class="form-control" placeholder="AIza..."
+                            onchange="refreshSimpleProviderModels(true)">
+                    </div>
+                    <div id="simpleBuiltinHint" style="margin:0;padding:8px 10px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;color:#475569;font-size:0.82rem;" hidden
+                        data-en="Local Backend runs the built-in offline engine — no API key needed."
+                        data-ta="லோக்கல் பேக்கெண்ட் Built-in ஆஃப்லைன் இன்ஜினை இயக்கும் — API Key தேவையில்லை.">
+                        Local Backend runs the built-in offline engine — no API key needed.
+                    </div>
+                    <div class="form-group" style="margin:0;">
+                        <label for="simpleModelSelect" data-en="3. Model (Fetched for selected provider)"
+                            data-ta="3. மாடல் (தேர்ந்தெடுத்த Provider-க்கானது)">3. Model (Fetched for selected provider)</label>
+                        <div style="display:flex;gap:6px;align-items:center;">
+                            <select id="simpleModelSelect" class="form-control" style="flex:1;"
+                                onchange="saveSimpleModelSelection()"></select>
+                            <button type="button" id="refreshModelsBtn" class="btn btn-secondary btn-sm"
+                                onclick="refreshSimpleProviderModels(true)"
+                                data-en="↻ Fetch" data-ta="↻ புதுப்பி" title="Fetch live models">↻ Fetch</button>
+                        </div>
+                        <small id="simpleModelFetchNote" style="display:block;margin-top:4px;color:#64748b;font-size:0.78rem;"></small>
+                    </div>
+                </div>
+                <div style="margin-top:10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+                    <button class="btn btn-primary btn-sm" onclick="saveSimpleSettings()" data-en="Save on Device"
+                        data-ta="சேமிக்கவும்">Save on Device</button>
+                    <button class="btn btn-secondary btn-sm" onclick="clearSimpleSettings()" data-en="Clear Keys"
+                        data-ta="நீக்கவும்">Clear Keys</button>
+                    <button class="btn btn-secondary btn-sm" onclick="clearSimpleChat()" data-en="Clear Chat"
+                        data-ta="அரட்டையை அழி">Clear Chat</button>
+                    <span id="simpleSettingsStatus" style="color:#059669;font-size:0.82rem;"></span>
+                </div>
+                <div style="margin-top:12px;padding-top:10px;border-top:1px solid #e2e8f0;">
+                    <strong data-en="Storage" data-ta="சேமிப்பு">Storage</strong>
+                    <div id="simpleStorageInfo" style="font-size:0.82rem;color:#475569;margin:6px 0;line-height:1.45;">Internal app storage — MBook Builder/{Scans, Outputs/Excel, PDFs}</div>
+                    <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                        <button type="button" class="btn btn-secondary btn-sm" onclick="chooseMBookStorageFolder()"
+                            data-en="Change Folder" data-ta="ஃபோல்டர் மாற்று">Change Folder</button>
+                        <button type="button" class="btn btn-secondary btn-sm" onclick="resetMBookStorageFolder()"
+                            data-en="Use App Storage" data-ta="App Storage பயன்படுத்து">Use App Storage</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Chat Thread -->
+            <div id="simpleChatFeed" style="display:flex;flex-direction:column;gap:12px;">
+                <div
+                    style="align-self:flex-start;max-width:94%;background:#ffffff;border:1px solid #e2e8f0;border-radius:18px 18px 18px 4px;padding:14px 16px;box-shadow:0 1px 3px rgba(15,23,42,0.04);">
+                    <div style="font-weight:700;font-size:0.85rem;color:#1e3a8a;margin-bottom:4px;">M-Book AI</div>
+                    <div style="font-size:0.92rem;color:#1e293b;"
+                        data-en="Tap 📎 to attach an Excel or PDF, or pick a quick action below."
+                        data-ta="கீழே 📎 அழுத்தி Excel அல்லது PDF இணைக்கவும், அல்லது ஒரு விருப்பத்தைத் தட்டவும்.">
+                        Tap 📎 to attach an Excel or PDF, or pick a quick action below.
+                    </div>
+                    <div id="simpleQuickChips" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;">
+                        <button type="button" class="btn btn-secondary btn-sm"
+                            style="border-radius:999px;font-size:0.78rem;padding:6px 10px;"
+                            onclick="useSimpleQuickPrompt('Analyze this Excel workbook, explain formulas clearly, and generate the output Excel.')"
+                            ><span class="icon-label"><svg class="modern-icon"><use href="#i-chart"/></svg><span data-en="Analyze Excel" data-ta="Excel ஆய்வு">Analyze Excel</span></span></button>
+                        <button type="button" class="btn btn-secondary btn-sm"
+                            style="border-radius:999px;font-size:0.78rem;padding:6px 10px;"
+                            onclick="useSimpleQuickPrompt('Reconcile Estimate and Bill Form and download the verified Excel.')"
+                            ><span class="icon-label"><svg class="modern-icon"><use href="#i-reconcile"/></svg><span data-en="Reconcile Bill" data-ta="பில் இணைப்பு">Reconcile Bill</span></span></button>
+                        <button type="button" class="btn btn-secondary btn-sm"
+                            style="border-radius:999px;font-size:0.78rem;padding:6px 10px;"
+                            onclick="useSimpleQuickPrompt('Extract all measurements and items from this PDF into Excel.')"
+                            ><span class="icon-label"><svg class="modern-icon"><use href="#i-file"/></svg><span data-en="PDF to Excel" data-ta="PDF → Excel">PDF to Excel</span></span></button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Active Output Result Bubble -->
+            <div id="simpleResultCard" hidden
+                style="margin-top:12px;align-self:flex-start;background:#ffffff;border:1px solid #cbd5e1;border-radius:18px 18px 18px 4px;padding:14px 16px;box-shadow:0 2px 6px rgba(15,23,42,0.05);">
+                <div id="simpleResultBadge" style="font-weight:700;font-size:0.92rem;margin-bottom:6px;">Processing...
+                </div>
+                <div id="simpleResultSummary"
+                    style="font-size:0.9rem;white-space:pre-wrap;color:#1e293b;line-height:1.55;"></div>
+                <div id="simpleDownloadWrap" hidden style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;">
+                    <button id="simpleOpenOutputBtn" class="btn btn-secondary btn-sm"
+                        onclick="openLastSimpleOutput()" data-en="Open"
+                        data-ta="திறக்கவும்">Open</button>
+                    <button id="simpleDownloadAgainBtn" class="btn btn-success btn-sm"
+                        onclick="downloadLastSimpleOutput()" data-en="Save"
+                        data-ta="சேமிக்கவும்">Save</button>
+                    <button id="simpleShareOutputBtn" class="btn btn-primary btn-sm"
+                        onclick="shareLastSimpleOutput()" style="background:#0f766e;border-color:#0f766e;"
+                        data-en="Share"
+                        data-ta="பகிரவும்">Share</button>
+                    <button id="simpleWhatsAppOutputBtn" class="btn btn-primary btn-sm"
+                        onclick="whatsappLastSimpleOutput()"
+                        data-en="WhatsApp"
+                        data-ta="WhatsApp">WhatsApp</button>
+                </div>
+            </div>
+
+            <!-- Sticky ChatGPT/Gemini-Style Bottom Composer -->
+            <div id="simpleComposerBar"
+                style="position:fixed;bottom:0;left:0;right:0;background:rgba(255,255,255,0.97);backdrop-filter:blur(8px);border-top:1px solid #e2e8f0;padding:10px 14px;z-index:95;">
+                <div style="max-width:780px;margin:0 auto;">
+                    <div id="simpleFileList" hidden
+                        style="font-size:0.8rem;color:#1e3a8a;margin-bottom:6px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                    </div>
+                    <div id="simpleAttachMenu" hidden
+                        style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;padding:8px 10px;background:#ffffff;border:1px solid #cbd5e1;border-radius:14px;box-shadow:0 4px 14px rgba(15,23,42,0.08);">
+                        <button type="button" class="btn btn-secondary btn-sm" onclick="closeAttachMenu(); prepareSimpleFilePicker();"
+                            style="border-radius:999px;"><span class="icon-label"><svg class="modern-icon"><use href="#i-file"/></svg>Files</span></button>
+                    </div>
+                    <div id="simpleVoiceHint" style="font-size:0.76rem;color:#1e40af;margin-bottom:4px;"></div>
+                    <div
+                        style="display:flex;align-items:center;gap:8px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:24px;padding:5px 8px;">
+                        <button id="simpleAttachBtn" type="button" class="simple-icon-button" onclick="openAttachMenu()" title="Attach file" aria-label="Attach file"
+                            style="background:#e2e8f0;color:#0f172a;"><svg class="modern-icon"><use href="#i-paperclip"/></svg></button>
+                        <input id="simpleFileInput" type="file" accept=".xls,.xlsx,.pdf,image/*" multiple
+                            style="display:none;" onchange="if (typeof handleSimpleFileInputChange === 'function') handleSimpleFileInputChange(this.files)">
+                        <button id="simpleScanBtn" type="button" class="simple-icon-button" onclick="openDocumentScanner()" data-scanner-longpress
+                            title="Scan Document (long press: My Scans)" aria-label="Scan Document"
+                            style="background:#ccfbf1;color:#0f766e;"><svg class="modern-icon"><use href="#i-camera"/></svg></button>
+                        <input id="simpleScanInput" type="file" accept="image/*" capture="environment" multiple
+                            style="display:none;" onchange="if (typeof adoptSimpleScanFiles === 'function') adoptSimpleScanFiles(this.files)">
+                        <textarea id="simpleInstructionInput" rows="1"
+                            style="flex:1;border:none;background:transparent;resize:none;outline:none;padding:6px 4px;max-height:110px;min-height:34px;"
+                            inputmode="text" enterkeyhint="send" autocomplete="off" spellcheck="true"
+                            data-en-placeholder="Ask M-Book AI..." data-ta-placeholder="உங்கள் தேவையைக் கேளுங்கள்..."
+                            placeholder="Ask M-Book AI..."></textarea>
+                        <button id="simpleVoiceBtn" type="button" class="simple-icon-button" onclick="startSimpleVoice()" title="Voice / Google Mic" aria-label="Voice input"
+                            style="background:#e2e8f0;color:#0f172a;"><svg class="modern-icon"><use href="#i-mic"/></svg></button>
+                        <button id="simpleRunBtn" type="button" class="simple-icon-button" onclick="runSimpleModeProcess()" title="Send" aria-label="Send" data-requires-backend="true"
+                            style="background:#1e3a8a;color:#ffffff;font-weight:700;"><svg class="modern-icon"><use href="#i-send"/></svg></button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="mbookWorkspace" class="workspace" hidden>
             <div id="backendStatusBanner"
                 style="display:none;margin-bottom:12px;padding:10px 14px;background:#fffbeb;border:1px solid #fcd34d;border-radius:8px;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;font-size:0.88rem;color:#92400e;">
                 <span>⚠️ <strong>Static Hosting Mode (Backend Offline):</strong> Local M-Book entry, quantity
@@ -737,8 +1038,8 @@
                             Projects</a>
                         <a href="#itemsContainer" class="btn btn-secondary btn-sm" onclick="showWorkspace('mbook')">📐
                             M-Book</a>
-                        <a href="#measurementFile" class="btn btn-secondary btn-sm" onclick="showWorkspace('mbook')">📷
-                            Scan</a>
+                        <button type="button" class="btn btn-secondary btn-sm" onclick="showWorkspace('mbook');openDocumentScanner()" data-scanner-longpress title="Scan Document (long press: My Scans)">📷
+                            Scan</button>
                         <button class="btn btn-primary btn-sm" onclick="showWorkspace('studio')">📊 Template
                             Studio</button>
                         <a href="#billBuilderSection" class="btn btn-secondary btn-sm"
@@ -1081,8 +1382,11 @@
                         <button class="btn btn-secondary btn-sm" onclick="studioDuplicateTemplate()">📋
                             Duplicate</button>
                         <button class="btn btn-danger btn-sm" onclick="studioDeleteTemplate()">🗑️ Delete</button>
-                        <button class="btn btn-secondary btn-sm" onclick="studioExportTemplatesJson()">📤 Backup JSON</button>
-                        <label class="btn btn-secondary btn-sm" style="margin:0;cursor:pointer;">📥 Import JSON<input type="file" accept="application/json" style="display:none;" onchange="studioImportTemplatesJson(this.files)"></label>
+                        <button class="btn btn-secondary btn-sm" onclick="studioExportTemplatesJson()">📤 Backup
+                            JSON</button>
+                        <label class="btn btn-secondary btn-sm" style="margin:0;cursor:pointer;">📥 Import JSON<input
+                                type="file" accept="application/json" style="display:none;"
+                                onchange="studioImportTemplatesJson(this.files)"></label>
                     </div>
                 </div>
 
@@ -1309,6 +1613,8 @@
 
                 (page.measurements || []).forEach((row, rowIdx) => {
                     const tr = document.createElement('tr');
+                    tr.dataset.pageIdx = String(pageIdx);
+                    tr.dataset.rowIdx = String(rowIdx);
                     const isDF = (row.nos_1 && row.nos_1 < 0) || (row.description && row.description.toLowerCase().startsWith('d/f'));
                     if (isDF) tr.className = 'row-df';
 
@@ -1541,7 +1847,7 @@
     <!-- Mobile Quick Action Bar -->
     <div id="mobileQuickBar" class="mobile-quick-bar">
         <button class="btn btn-primary btn-sm" onclick="triggerMobileVoice()">🎤 Voice</button>
-        <button class="btn btn-secondary btn-sm" onclick="document.getElementById('measurementFile')?.click()">📷
+        <button class="btn btn-secondary btn-sm" onclick="openDocumentScanner()" data-scanner-longpress title="Scan Document (long press: My Scans)">📷
             Scan</button>
         <button class="btn btn-success btn-sm" onclick="if (typeof addNewItem==='function') addNewItem()">+ Add
             Item</button>
@@ -1606,10 +1912,120 @@
             style="display:none; padding:6px 12px; font-size:12px; background:#eff6ff; color:#1e40af; border-bottom:1px solid #bfdbfe;">
         </div>
         <iframe id="embeddedBrowserFrame" src="about:blank" style="flex:1; width:100%; border:none; background:#fff;"
-            sandbox="allow-scripts allow-same-origin allow-forms allow-popups"></iframe>
+            sandbox="allow-scripts allow-forms allow-popups"></iframe>
+    </div>
+
+    <!-- Persistent scanner work library -->
+    <div id="scannerLibraryModal" hidden
+        style="position:fixed;inset:0;z-index:1190;background:rgba(15,23,42,0.72);display:flex;align-items:center;justify-content:center;padding:16px;">
+        <section style="width:min(720px,100%);max-height:88vh;overflow:auto;background:#fff;border-radius:16px;box-shadow:0 16px 50px rgba(0,0,0,.35);">
+            <header style="position:sticky;top:0;background:#1e3a8a;color:#fff;padding:14px 16px;display:flex;align-items:center;justify-content:space-between;gap:8px;z-index:1;">
+                <strong>My Scans</strong>
+                <button type="button" class="btn btn-secondary btn-sm" onclick="closeScannerLibrary()">Close</button>
+            </header>
+            <div style="padding:14px 16px;">
+                <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
+                    <input id="scannerWorkNameInput" class="form-control" style="flex:1;min-width:220px;"
+                        placeholder="Work / folder name (e.g. Veerapampalayam PDS)">
+                    <button type="button" class="btn btn-primary" onclick="createScannerWork()">+ New Work</button>
+                </div>
+                <div style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-bottom:12px;">
+                    <input id="scannerLibrarySearch" class="form-control" type="search"
+                        placeholder="Search documents, subject or tags" oninput="renderScannerLibrary()">
+                    <select id="scannerLibrarySort" class="form-control" style="width:auto;min-width:130px;"
+                        onchange="renderScannerLibrary()" aria-label="Sort scanned documents">
+                        <option value="updated">Recent</option>
+                        <option value="created">Created</option>
+                        <option value="name">Name</option>
+                        <option value="pages">Pages</option>
+                    </select>
+                </div>
+                <div id="scannerLibrarySummary" style="font-size:.8rem;color:#64748b;margin:0 2px 8px;"></div>
+                <div id="scannerLibraryList" style="display:grid;gap:8px;"></div>
+                <p id="scannerLibraryEmpty" style="color:#64748b;text-align:center;margin:22px 0;">No scanned works yet.</p>
+            </div>
+        </section>
+    </div>
+
+    <!-- Integrated Multi-Page Document Scanner Modal (Offline) -->
+    <div id="scannerModal" hidden
+        style="position:fixed;inset:0;z-index:1200;background:#0f172a;color:#f8fafc;display:flex;flex-direction:column;">
+        <div style="display:flex;align-items:center;justify-content:space-between;padding:12px 14px;background:#1e3a8a;border-bottom:1px solid rgba(255,255,255,0.12);gap:8px;">
+            <div style="display:flex;align-items:center;gap:8px;">
+                <strong style="font-size:1rem;">Document Scanner <span id="scannerWorkName" style="font-size:.78rem;font-weight:400;opacity:.85;"></span></strong>
+                <span id="scannerPageCount" style="background:#0f766e;color:#fff;font-size:0.76rem;padding:2px 8px;border-radius:999px;">0 Pages</span>
+            </div>
+            <div style="display:flex;gap:6px;">
+                <button type="button" class="btn btn-secondary btn-sm" onclick="clearScannerPages()"
+                    style="background:rgba(255,255,255,0.14);color:#fff;border:none;">Clear</button>
+                <button type="button" class="btn btn-secondary btn-sm" onclick="closeDocumentScanner()"
+                    style="background:rgba(255,255,255,0.18);color:#fff;border:none;">Close</button>
+            </div>
+        </div>
+
+        <input id="scannerCameraInput" type="file" accept="image/*" capture="environment"
+            style="display:none;" onchange="handleScannerFilesAdded(this.files)">
+        <input id="scannerGalleryInput" type="file" accept="image/*" multiple
+            style="display:none;" onchange="handleScannerFilesAdded(this.files)">
+
+        <div style="flex:1;overflow-y:auto;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:12px;gap:10px;">
+            <div id="scannerEmptyState" style="text-align:center;color:#cbd5e1;max-width:340px;">
+                <svg class="modern-icon" style="width:48px;height:48px;margin-bottom:8px;color:#7dd3fc"><use href="#i-file"/></svg>
+                <p style="margin:0 0 12px;font-size:0.92rem;">Scan 10, 20 or more pages continuously offline, apply crisp B&amp;W / Color filters, and export a single PDF.</p>
+            </div>
+            <canvas id="scannerPreviewCanvas" hidden
+                style="max-width:100%;max-height:46vh;background:#fff;border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,0.45);"></canvas>
+            <div id="scannerStatusNote" style="font-size:0.78rem;color:#93c5fd;min-height:18px;"></div>
+
+            <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;">
+                <button type="button" class="btn btn-primary btn-sm" onclick="triggerScannerCamera()"
+                    style="background:#0f766e;border-color:#0f766e;padding:8px 14px;border-radius:999px;">
+                    <span class="icon-label"><svg class="modern-icon"><use href="#i-camera"/></svg>Smart Scan</span>
+                </button>
+                <button type="button" class="btn btn-secondary btn-sm" onclick="triggerScannerGallery()"
+                    style="padding:8px 14px;border-radius:999px;">+ Gallery Pages</button>
+            </div>
+            <small style="color:#94a3b8;text-align:center;max-width:420px;">Smart Scan detects document edges, crops and enhances multiple pages on supported Android devices. Camera capture is used as fallback.</small>
+        </div>
+
+        <div id="scannerPageControls" hidden style="background:#1e293b;padding:10px 12px;border-top:1px solid rgba(255,255,255,0.1);">
+            <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin-bottom:8px;">
+                <button type="button" data-scan-filter="original" class="btn btn-sm" onclick="setScannerFilter('original')" style="border:none;border-radius:999px;padding:4px 10px;">Original</button>
+                <button type="button" data-scan-filter="color" class="btn btn-sm" onclick="setScannerFilter('color')" style="border:none;border-radius:999px;padding:4px 10px;">Color</button>
+                <button type="button" data-scan-filter="bw" class="btn btn-sm" onclick="setScannerFilter('bw')" style="border:none;border-radius:999px;padding:4px 10px;">B&amp;W</button>
+                <button type="button" data-scan-filter="grayscale" class="btn btn-sm" onclick="setScannerFilter('grayscale')" style="border:none;border-radius:999px;padding:4px 10px;">Grayscale</button>
+                <button type="button" class="btn btn-secondary btn-sm" onclick="rotateScannerPage()" style="padding:4px 8px;">↻ Rotate</button>
+                <button type="button" class="btn btn-secondary btn-sm" onclick="retakeScannerPage()" style="padding:4px 8px;">📷 Retake</button>
+                <button type="button" class="btn btn-secondary btn-sm" onclick="renameScannerPage()" style="padding:4px 8px;">Rename Page</button>
+                <button type="button" class="btn btn-secondary btn-sm" onclick="moveScannerPage(-1)" style="padding:4px 8px;">←</button>
+                <button type="button" class="btn btn-secondary btn-sm" onclick="moveScannerPage(1)" style="padding:4px 8px;">→</button>
+                <button type="button" class="btn btn-danger btn-sm" onclick="deleteScannerPage()" style="padding:4px 8px;background:#dc2626;color:#fff;border:none;">🗑</button>
+            </div>
+            <div style="display:flex;gap:12px;align-items:center;justify-content:center;font-size:0.75rem;color:#cbd5e1;flex-wrap:wrap;">
+                <label style="display:flex;align-items:center;gap:6px;">Brightness
+                    <input id="scannerBrightness" type="range" min="60" max="160" value="105" oninput="updateScannerAdjust()">
+                </label>
+                <label style="display:flex;align-items:center;gap:6px;">Contrast
+                    <input id="scannerContrast" type="range" min="70" max="200" value="120" oninput="updateScannerAdjust()">
+                </label>
+            </div>
+        </div>
+
+        <div id="scannerThumbStrip" style="display:flex;gap:8px;overflow-x:auto;padding:8px 12px;background:#0b1220;min-height:84px;align-items:center;"></div>
+
+        <div id="scannerFinishActions" hidden
+            style="display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:6px;padding:10px 12px;background:#1e293b;border-top:1px solid rgba(255,255,255,0.12);">
+            <button type="button" class="btn btn-primary btn-sm" onclick="scannerUseInMBook()" style="background:#0f766e;border-color:#0f766e;">Use in MBook</button>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="scannerExportPdf()">Export PDF</button>
+            <button type="button" class="btn btn-primary btn-sm" onclick="scannerSavePdf()">Save</button>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="scannerSharePdf()">Share</button>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="scannerUseSelectedPageInMBook()">Use Page</button>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="triggerScannerCamera()">+ Pages</button>
+        </div>
     </div>
 
     <script src="/static/app.js"></script>
+    <script src="/static/scanner.js"></script>
 </body>
 
 </html>

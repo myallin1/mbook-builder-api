@@ -9,7 +9,7 @@ const POSITION_KEY = "mbook_last_position_v1";
 const RETRIEVED_DOCS_KEY = "mbook_retrieved_docs_v1";
 
 let activeProjectId = localStorage.getItem(ACTIVE_PROJECT_KEY) || "default";
-let currentLanguage = localStorage.getItem("mbook_language_v1") || "ta";
+let currentLanguage = localStorage.getItem("mbook_language_v1") || "en";
 let restoringHistory = false;
 const collapsedItems = new Set();
 let knownTemplateCatalog = [];
@@ -36,7 +36,24 @@ const TRUSTED_BACKEND_ORIGINS = [
     "http://127.0.0.1:8000",
     "http://localhost:8000",
 ];
+const BACKEND_PREF_KEY = "mbook_backend_pref_v1";
+const ONLINE_BACKEND_URL = "https://mbook-builder-api.onrender.com";
+const LOCAL_BACKEND_URL = "http://127.0.0.1:8000";
 window.backendAvailable = false;
+
+// Earlier builds auto-switched the API base per provider (Local->localhost, others->Render).
+// Provider choice now selects the AI engine only; the backend origin stays user-controlled.
+(function migrateLegacyProviderRouting() {
+    try {
+        if (localStorage.getItem(BACKEND_PREF_KEY)) {
+            const savedBase = (localStorage.getItem(API_BASE_STORAGE_KEY) || "").trim().replace(/\/+$/, "");
+            if (savedBase === ONLINE_BACKEND_URL || savedBase === LOCAL_BACKEND_URL) {
+                localStorage.removeItem(API_BASE_STORAGE_KEY);
+            }
+            localStorage.removeItem(BACKEND_PREF_KEY);
+        }
+    } catch { }
+})();
 
 function isApprovedBackendUrl(url) {
     const cleaned = String(url || "").trim().replace(/\/+$/, "");
@@ -60,7 +77,13 @@ function getApiBaseUrl() {
             localStorage.removeItem(API_BASE_STORAGE_KEY);
             return "";
         }
-        return saved;
+        if (saved) return saved;
+        const host = window.location.hostname.toLowerCase();
+        if (host === "m-book-builder.web.app" || host === "m-book-builder.firebaseapp.com") {
+            return ONLINE_BACKEND_URL;
+        }
+        // Local server shell: same-origin backend by default; "Backend URL / Token" can override.
+        return "";
     } catch {
         return "";
     }
@@ -70,6 +93,7 @@ function getApiBaseUrl() {
     const nativeFetch = window.fetch.bind(window);
     window.fetch = async function (input, init) {
         if (typeof input === "string" && input.startsWith("/api/v1/")) {
+            const origPath = input;
             const base = getApiBaseUrl();
             if (base && !isApprovedBackendUrl(base)) {
                 throw new Error("Blocked unapproved backend URL.");
@@ -77,13 +101,37 @@ function getApiBaseUrl() {
             const targetOrigin = base ? new URL(base).origin : window.location.origin;
             if (base) input = `${base}${input}`;
             const token = sessionStorage.getItem(_tokenKeyForOrigin(targetOrigin)) || "";
-            if (token) {
+            const isAiEndpoint = /^\/api\/v1\/(simple-process|interpret-command|studio\/explain|explain-excel|extract-measurement|extract-measurements-batch|assistant-scan|provider-models)/.test(origPath);
+            const savedProvider = isAiEndpoint ? (localStorage.getItem("mbook_provider_pref_v1") || "builtin") : "";
+            const provider = ["builtin", "deepseek", "gemini"].includes(savedProvider) ? savedProvider : "builtin";
+            const modelPref = isAiEndpoint ? (
+                localStorage.getItem(`mbook_model_pref_${provider}_v1`) ||
+                localStorage.getItem("mbook_model_pref_v1") || ""
+            ) : "";
+            const dsKeyInput = isAiEndpoint && provider === "deepseek" ? (document.getElementById("simpleDeepSeekKey")?.value?.trim() || "") : "";
+            const gemKeyInput = isAiEndpoint && provider === "gemini" ? (document.getElementById("simpleGeminiKey")?.value?.trim() || "") : "";
+            const dsKey = isAiEndpoint && provider === "deepseek" ? (dsKeyInput || localStorage.getItem("mbook_simple_deepseek_key_v1") || "") : "";
+            const gemKey = isAiEndpoint && provider === "gemini" ? (gemKeyInput || localStorage.getItem("mbook_simple_gemini_key_v1") || "") : "";
+            if (token || dsKey || gemKey || provider || modelPref) {
                 init = init ? { ...init } : {};
                 const hdrs = new Headers(init.headers || {});
-                if (!hdrs.has("X-API-Key")) hdrs.set("X-API-Key", token);
+                if (token && !hdrs.has("X-API-Key")) hdrs.set("X-API-Key", token);
+                if (dsKey && !hdrs.has("X-DeepSeek-Key")) hdrs.set("X-DeepSeek-Key", dsKey);
+                if (gemKey && !hdrs.has("X-Gemini-Key")) hdrs.set("X-Gemini-Key", gemKey);
+                if (provider && !hdrs.has("X-AI-Provider")) hdrs.set("X-AI-Provider", provider);
+                if (modelPref && !hdrs.has("X-AI-Model")) hdrs.set("X-AI-Model", modelPref);
+                if (modelPref && !hdrs.has("X-Model-Preference")) hdrs.set("X-Model-Preference", modelPref);
                 init.headers = hdrs;
             }
-            const res = await nativeFetch(input, init);
+            let res;
+            try {
+                res = await nativeFetch(input, init);
+            } catch (netErr) {
+                if (typeof showStatus === "function" && input.indexOf("/api/v1/health") === -1) {
+                    showStatus("Backend network/CORS error: verify the backend server is running or check API settings.", "error");
+                }
+                throw netErr;
+            }
             if (res.status === 401 && typeof showStatus === "function") {
                 showStatus("Authentication failed (401): Click 'Connect Backend URL' to enter a valid API Access Token.", "error");
             }
@@ -96,8 +144,8 @@ function getApiBaseUrl() {
 function configureBackendApiUrl() {
     const current = getApiBaseUrl();
     const entered = prompt(
-        `Enter Trusted Backend Origin:\nAllowed: ${TRUSTED_BACKEND_ORIGINS.join(", ")}\nLeave blank for same-origin local server:`,
-        current || TRUSTED_BACKEND_ORIGINS[0]
+        `Enter Trusted Backend Origin:\nAllowed: ${TRUSTED_BACKEND_ORIGINS.join(", ")}\nLeave blank to use ${current || "same-origin local server"}:`,
+        current || ""
     );
     if (entered === null) return;
     const cleaned = entered.trim().replace(/\/+$/, "");
@@ -105,12 +153,13 @@ function configureBackendApiUrl() {
         showStatus(`Rejected: Only exact trusted origins are allowed (${TRUSTED_BACKEND_ORIGINS.join(", ")}).`, "error");
         return;
     }
-    const targetOrigin = cleaned ? new URL(cleaned).origin : window.location.origin;
     if (cleaned) {
-        localStorage.setItem(API_BASE_STORAGE_KEY, targetOrigin);
+        localStorage.setItem(API_BASE_STORAGE_KEY, new URL(cleaned).origin);
     } else {
         localStorage.removeItem(API_BASE_STORAGE_KEY);
     }
+    const effectiveBase = getApiBaseUrl();
+    const targetOrigin = effectiveBase ? new URL(effectiveBase).origin : window.location.origin;
     const tok = prompt(`Enter API Access Token for ${targetOrigin} (bound strictly to this origin in sessionStorage):`, sessionStorage.getItem(_tokenKeyForOrigin(targetOrigin)) || "");
     if (tok !== null) {
         if (tok.trim()) sessionStorage.setItem(_tokenKeyForOrigin(targetOrigin), tok.trim());
@@ -189,8 +238,7 @@ function openChittiChat() {
 
 function chittiSuggestion(action) {
     if (action === "scan") {
-        document.getElementById("scanPanel")?.scrollIntoView({ behavior: "smooth", block: "start" });
-        document.getElementById("measurementFile")?.click();
+        if (typeof openDocumentScanner === "function") openDocumentScanner();
     } else if (action === "find") {
         openChittiChat();
         const input = document.getElementById("agentCommandInput");
@@ -530,34 +578,56 @@ function updateReviewPanel() {
                 const qty = calculateRowQty(row);
                 pageTotal += qty;
                 if (isMeasurementIncomplete(row)) {
-                    issues.push({ type: "incomplete", text: `Item ${item.sl_no || itemIdx + 1} (${pageName}), Row ${rowIdx + 1}: Incomplete Measurement — Review Required` });
+                    issues.push({ severity: "critical", itemIdx, pageIdx, rowIdx, type: "incomplete", text: `Item ${item.sl_no || itemIdx + 1} (${pageName}), Row ${rowIdx + 1}: Incomplete Measurement — Review Required` });
                 }
 
                 const sig = [row.description, row.nos_1, row.nos_2, row.length, row.breadth, row.depth_text ?? row.depth].join("|").toLowerCase();
                 if (sig !== "|||||" && signatures.has(sig)) {
-                    issues.push({ type: "duplicate", text: `Item ${item.sl_no || itemIdx + 1} (${pageName}): Repeated measurement "${row.description}"` });
+                    issues.push({ severity: "review", itemIdx, pageIdx, rowIdx, type: "duplicate", text: `Item ${item.sl_no || itemIdx + 1} (${pageName}): Repeated measurement "${row.description}"` });
                 }
                 signatures.add(sig);
 
                 if (row.confidence !== null && row.confidence !== undefined && Number(row.confidence) < 0.65) {
-                    issues.push({ type: "confidence", text: `Item ${item.sl_no || itemIdx + 1} (${pageName}): Low scan confidence (${(Number(row.confidence) * 100).toFixed(0)}%) on "${row.description}"` });
+                    issues.push({ severity: "review", itemIdx, pageIdx, rowIdx, type: "confidence", text: `Item ${item.sl_no || itemIdx + 1} (${pageName}): Low scan confidence (${(Number(row.confidence) * 100).toFixed(0)}%) on "${row.description}"` });
                 }
             });
 
             const noteTotal = toNullableNumber(page.note_total);
             if (noteTotal !== null && Math.abs(noteTotal - pageTotal) > 0.01) {
-                issues.push({ type: "mismatch", text: `Item ${item.sl_no || itemIdx + 1} (${pageName}): Note Total (${noteTotal.toFixed(2)}) ≠ Calculated (${pageTotal.toFixed(2)})` });
+                issues.push({ severity: "critical", itemIdx, pageIdx, rowIdx: 0, type: "mismatch", text: `Item ${item.sl_no || itemIdx + 1} (${pageName}): Note Total (${noteTotal.toFixed(2)}) ≠ Calculated (${pageTotal.toFixed(2)})` });
             }
         });
     });
 
     if (countEl) {
-        countEl.textContent = issues.length ? `(${issues.length} warnings — Review Required)` : "(All Verified ✓)";
+        countEl.textContent = issues.length ? `(${issues.length} warnings — Review Required)` : "(🟢 All Verified ✓)";
         countEl.style.color = issues.length ? "var(--danger)" : "var(--secondary)";
     }
     issuesEl.innerHTML = issues.length
-        ? issues.map(iss => `<div class="status-message ${iss.type === "confidence" ? "warning" : "error"}" style="margin:4px 0;">⚠ ${escapeHtml(iss.text)}</div>`).join("")
-        : "<p style='color:var(--secondary);font-weight:600;'>✓ No calculation mismatches or duplicate entries detected. Clean for official export.</p>";
+        ? issues.map(iss => {
+            const badge = iss.severity === "critical" ? "🔴 Critical" : "🟠 Review";
+            const cls = iss.severity === "critical" ? "error" : "warning";
+            return `<div class="status-message ${cls}" style="margin:4px 0;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:8px;" onclick="jumpToAuditIssue(${iss.itemIdx}, ${iss.pageIdx}, ${iss.rowIdx})">
+                <span><strong>${badge}</strong> — ${escapeHtml(iss.text)}</span>
+                <span style="font-size:0.78rem;text-decoration:underline;white-space:nowrap;">Jump →</span>
+            </div>`;
+        }).join("")
+        : "<p style='color:var(--secondary);font-weight:600;'>🟢 Verified: No calculation mismatches, incomplete rows, or duplicate entries detected.</p>";
+}
+
+function jumpToAuditIssue(itemIdx, pageIdx = 0, rowIdx = 0) {
+    if (typeof toggleSimpleMode === "function") toggleSimpleMode(false);
+    showWorkspace("mbook");
+    const cards = document.querySelectorAll("#itemsContainer .item-card");
+    const card = cards[itemIdx];
+    if (!card) return;
+    const rowEl = card.querySelector(`tr[data-page-idx="${pageIdx}"][data-row-idx="${rowIdx}"]`);
+    const target = rowEl || card;
+    target.scrollIntoView({ behavior: "smooth", block: "center" });
+    const origBg = target.style.backgroundColor;
+    target.style.backgroundColor = "#fef08a";
+    target.querySelector("input")?.focus();
+    setTimeout(() => { target.style.backgroundColor = origBg; }, 2400);
 }
 
 /* ==========================================================================
@@ -1004,17 +1074,40 @@ function filterItems(query) {
     document.querySelectorAll("#itemsContainer .item-card").forEach(card => { card.style.display = !term || card.dataset.searchText.includes(term) ? "" : "none"; });
 }
 
-function toggleLanguage() {
-    currentLanguage = currentLanguage === "en" ? "ta" : "en";
-    localStorage.setItem("mbook_language_v1", currentLanguage);
+function applyUiLanguage() {
     const tamil = currentLanguage === "ta";
+    document.documentElement.lang = tamil ? "ta" : "en";
     const langBtn = document.getElementById("languageButton");
     if (langBtn) langBtn.textContent = tamil ? "English" : "தமிழ்";
+    const topLangBtn = document.getElementById("topLangBtn");
+    if (topLangBtn) topLangBtn.textContent = tamil ? "English" : "தமிழ்";
+
+    document.querySelectorAll("[data-en][data-ta]").forEach(el => {
+        el.textContent = tamil ? el.dataset.ta : el.dataset.en;
+    });
+    document.querySelectorAll("[data-en-placeholder][data-ta-placeholder]").forEach(el => {
+        el.placeholder = tamil ? el.dataset.taPlaceholder : el.dataset.enPlaceholder;
+    });
+
     const qs = document.getElementById("quickSearch");
     if (qs) qs.placeholder = tamil ? "ஐட்டம் அல்லது விவரத்தை தேடவும்..." : "Search item or description...";
     if (document.getElementById("corpInput")?.previousElementSibling) document.getElementById("corpInput").previousElementSibling.textContent = tamil ? "துறை / நிறுவனம்" : "Corporation / Department";
     if (document.getElementById("zoneInput")?.previousElementSibling) document.getElementById("zoneInput").previousElementSibling.textContent = tamil ? "மண்டலம் / வார்டு" : "Zone / Ward";
     if (document.getElementById("workNameInput")?.previousElementSibling) document.getElementById("workNameInput").previousElementSibling.textContent = tamil ? "வேலையின் பெயர்" : "Name of Work";
+
+    const toggleBtn = document.getElementById("simpleModeToggleBtn");
+    const simpleWs = document.getElementById("simpleWorkspace");
+    if (toggleBtn && simpleWs) {
+        const isSimple = !simpleWs.hidden;
+        toggleBtn.textContent = isSimple ? (tamil ? "முழு" : "Full") : (tamil ? "எளிய" : "Simple");
+    }
+    if (typeof refreshSimpleStatusPill === "function") refreshSimpleStatusPill();
+}
+
+function toggleLanguage() {
+    currentLanguage = currentLanguage === "en" ? "ta" : "en";
+    localStorage.setItem("mbook_language_v1", currentLanguage);
+    applyUiLanguage();
     renderChittiChat();
 }
 
@@ -1194,9 +1287,11 @@ async function updateAgentBadge() {
         const res = await fetch("/api/v1/health");
         if (res.ok) {
             const data = await res.json();
+            const ai = data.ai || {};
             if (badge) {
-                const name = data.active_agent || "Ready";
-                badge.textContent = `Chitti (${name})`;
+                const name = ai.active_reasoning || data.active_agent || "Ready";
+                const vis = ai.gemini_configured ? "Gemini Vision" : "No Vision";
+                badge.textContent = `Chitti (${name} · ${vis})`;
                 badge.style.background = data.deepseek_configured ? "#059669" : (data.gemini_configured ? "#2563eb" : "#475569");
             }
             updateBackendAvailabilityUI(true);
@@ -2008,7 +2103,7 @@ function recalcBatchPreviewRow(inputEl) {
         try {
             const nums = dRaw.replace(/[()]/g, "").split("+").map(Number).filter(Number.isFinite);
             if (nums.length) d = nums.reduce((a, c) => a + c, 0) / (dRaw.includes("/") ? nums.length : 1);
-        } catch {}
+        } catch { }
     }
     const qtyEl = rowEl.querySelector(".batch-est-qty");
     if (!qtyEl) return;
@@ -2678,3 +2773,908 @@ function cancelStudioVoiceChange() {
     const box = document.getElementById("proposedChangesBox");
     if (box) { box.style.display = "none"; box.innerHTML = ""; }
 }
+
+
+/* ==========================================================================
+   Simple Mode UI (Clean File + Instruction + Auto-Download)
+   ========================================================================== */
+const UI_MODE_KEY = "mbook_ui_mode_v1";
+const SIMPLE_DS_KEY = "mbook_simple_deepseek_key_v1";
+const SIMPLE_GEM_KEY = "mbook_simple_gemini_key_v1";
+const SIMPLE_CHAT_KEY = "mbook_simple_chat_v1";
+const SIMPLE_OUTPUT_KEY = "mbook_simple_last_output_v1";
+const SIMPLE_CHAT_MAX_MESSAGES = 40;
+const SIMPLE_OUTPUT_MAX_B64_CHARS = 1500000;
+let lastSimpleDownload = null;
+let simpleChatMessages = [];
+let simpleSelectedFiles = [];
+
+function toggleSimpleMode(forceState) {
+    const simpleWs = document.getElementById("simpleWorkspace");
+    const mbookWs = document.getElementById("mbookWorkspace");
+    const tasksWs = document.getElementById("tasksWorkspace");
+    const studioWs = document.getElementById("studioWorkspace");
+    const btn = document.getElementById("simpleModeToggleBtn");
+    const loadBtn = document.getElementById("loadSampleBtn");
+    if (!simpleWs || !mbookWs) return;
+
+    const currentlySimple = !simpleWs.hidden;
+    const nextSimple = typeof forceState === "boolean" ? forceState : !currentlySimple;
+
+    simpleWs.hidden = !nextSimple;
+    if (nextSimple) {
+        mbookWs.hidden = true;
+        if (tasksWs) tasksWs.hidden = true;
+        if (studioWs) studioWs.hidden = true;
+    } else {
+        showWorkspace("mbook");
+    }
+
+    document.querySelectorAll(".bottom-bar, .mobile-quick-bar, #bottomBrowserBar").forEach(el => {
+        el.style.display = nextSimple ? "none" : "";
+    });
+    if (nextSimple) {
+        const drawer = document.getElementById("bottomBrowserDrawer");
+        if (drawer) drawer.style.display = "none";
+    }
+    if (btn) {
+        const tamil = currentLanguage === "ta";
+        btn.textContent = nextSimple ? (tamil ? "முழு" : "Full") : (tamil ? "எளிய" : "Simple");
+    }
+    if (loadBtn) {
+        loadBtn.style.display = nextSimple ? "none" : "";
+    }
+    if (nextSimple && typeof refreshSimpleStatusPill === "function") refreshSimpleStatusPill();
+    try { localStorage.setItem(UI_MODE_KEY, nextSimple ? "simple" : "full"); } catch { }
+}
+
+const SIMPLE_PROVIDER_KEY = "mbook_provider_pref_v1";
+const SIMPLE_DEFAULT_PROVIDER = "builtin";
+const SIMPLE_MODELS_CACHE_KEY = "mbook_provider_models_cache_v1";
+const DEFAULT_PROVIDER_MODELS = {
+    builtin: [{ id: "builtin", label: "Built-in (Offline Rule Engine)" }],
+    deepseek: [
+        { id: "deepseek-flash", label: "DeepSeek Flash (Fast + Vision)" },
+        { id: "deepseek-v4-pro", label: "DeepSeek V4 Pro (Deep Reasoning)" },
+    ],
+    gemini: [
+        { id: "gemini-2.5-flash", label: "Gemini 2.5 Flash" },
+        { id: "gemini-2.5-pro", label: "Gemini 2.5 Pro" },
+    ],
+};
+
+function _inferProviderFromModel(modelId) {
+    const m = (modelId || "").trim().toLowerCase();
+    if (m === "builtin") return "builtin";
+    if (m.startsWith("gemini")) return "gemini";
+    return "deepseek";
+}
+
+function _syncProviderKeyVisibility(provider) {
+    const dsGrp = document.getElementById("simpleDeepSeekKeyGroup");
+    const gemGrp = document.getElementById("simpleGeminiKeyGroup");
+    const biHint = document.getElementById("simpleBuiltinHint");
+    if (dsGrp) dsGrp.hidden = provider !== "deepseek";
+    if (gemGrp) gemGrp.hidden = provider !== "gemini";
+    if (biHint) biHint.hidden = provider !== "builtin";
+}
+
+function _populateModelSelect(models, preferredId) {
+    const sel = document.getElementById("simpleModelSelect");
+    if (!sel) return;
+    const list = Array.isArray(models) && models.length ? models : DEFAULT_PROVIDER_MODELS.deepseek;
+    sel.innerHTML = "";
+    list.forEach((m) => {
+        const opt = document.createElement("option");
+        opt.value = m.id;
+        opt.textContent = m.label || m.id;
+        sel.appendChild(opt);
+    });
+    const wanted = (preferredId || "").trim();
+    if (wanted && list.some((m) => m.id === wanted)) {
+        sel.value = wanted;
+    } else if (list.length) {
+        sel.value = list[0].id;
+    }
+}
+
+async function refreshSimpleProviderModels(forceLive = false) {
+    const provSel = document.getElementById("simpleProviderSelect");
+    const note = document.getElementById("simpleModelFetchNote");
+    const provider = provSel?.value || SIMPLE_DEFAULT_PROVIDER;
+    _syncProviderKeyVisibility(provider);
+
+    const savedModel = localStorage.getItem(`mbook_model_pref_${provider}_v1`) || localStorage.getItem("mbook_model_pref_v1") || "";
+    const currentVal = document.getElementById("simpleModelSelect")?.value || "";
+    const preferredModel = currentVal && _inferProviderFromModel(currentVal) === provider
+        ? currentVal
+        : (_inferProviderFromModel(savedModel) === provider ? savedModel : "");
+
+    let cache = {};
+    try { cache = JSON.parse(localStorage.getItem(SIMPLE_MODELS_CACHE_KEY) || "{}"); } catch { cache = {}; }
+    if (!forceLive && Array.isArray(cache[provider]) && cache[provider].length) {
+        _populateModelSelect(cache[provider], preferredModel);
+    } else {
+        _populateModelSelect(DEFAULT_PROVIDER_MODELS[provider] || DEFAULT_PROVIDER_MODELS[SIMPLE_DEFAULT_PROVIDER], preferredModel);
+    }
+
+    if (provider === "builtin") {
+        if (note) note.textContent = currentLanguage === "ta" ? "லோக்கல் பேக்கெண்ட் தயார் — API Key தேவையில்லை." : "Local Backend ready — no API key needed.";
+        return;
+    }
+
+    const dsInput = document.getElementById("simpleDeepSeekKey")?.value?.trim() || localStorage.getItem(SIMPLE_DS_KEY) || "";
+    const gemInput = document.getElementById("simpleGeminiKey")?.value?.trim() || localStorage.getItem(SIMPLE_GEM_KEY) || "";
+    const activeKey = provider === "deepseek" ? dsInput : gemInput;
+    if (!activeKey) {
+        if (note) {
+            note.textContent = currentLanguage === "ta"
+                ? "API Key கொடுத்தவுடன் live models fetch ஆகும் (தற்போது default பட்டியல்)."
+                : "Enter API key to fetch live models (showing defaults).";
+        }
+        return;
+    }
+
+    if (!forceLive) {
+        if (note) {
+            note.textContent = currentLanguage === "ta"
+                ? "சேமித்த/default models காட்டப்படுகின்றன. Live models-க்கு ↻ Fetch தட்டவும்."
+                : "Showing saved/default models. Tap ↻ Fetch for live models.";
+        }
+        return;
+    }
+
+    if (note) note.textContent = currentLanguage === "ta" ? "Live models பெறப்படுகிறது..." : "Fetching live models...";
+    try {
+        const headers = {};
+        if (provider === "deepseek") headers["X-DeepSeek-Key"] = activeKey;
+        if (provider === "gemini") headers["X-Gemini-Key"] = activeKey;
+        const res = await fetch(`/api/v1/provider-models?provider=${encodeURIComponent(provider)}`, { headers });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        const models = Array.isArray(data.models) && data.models.length ? data.models : (DEFAULT_PROVIDER_MODELS[provider] || []);
+        _populateModelSelect(models, preferredModel);
+        if (data.source === "live") {
+            cache[provider] = models;
+            try { localStorage.setItem(SIMPLE_MODELS_CACHE_KEY, JSON.stringify(cache)); } catch { }
+            if (note) note.textContent = currentLanguage === "ta" ? `✅ ${models.length} live models பெறப்பட்டன.` : `✅ Loaded ${models.length} live models.`;
+        } else if (note) {
+            note.textContent = data.warning || (currentLanguage === "ta" ? "Default models காட்டப்படுகின்றன." : "Showing default models.");
+        }
+    } catch {
+        if (note) note.textContent = currentLanguage === "ta" ? "Live fetch முடியவில்லை; default models காட்டப்படுகின்றன." : "Live fetch unavailable; showing defaults.";
+    }
+}
+
+function onSimpleProviderChange() {
+    const provider = document.getElementById("simpleProviderSelect")?.value || SIMPLE_DEFAULT_PROVIDER;
+    localStorage.setItem(SIMPLE_PROVIDER_KEY, provider);
+    _syncProviderKeyVisibility(provider);
+    refreshSimpleProviderModels(true);
+    refreshSimpleStatusPill();
+}
+
+function saveSimpleModelSelection() {
+    const provider = document.getElementById("simpleProviderSelect")?.value || SIMPLE_DEFAULT_PROVIDER;
+    const model = document.getElementById("simpleModelSelect")?.value || "";
+    if (!model) return;
+    localStorage.setItem(SIMPLE_PROVIDER_KEY, provider);
+    localStorage.setItem(`mbook_model_pref_${provider}_v1`, model);
+    localStorage.setItem("mbook_model_pref_v1", model);
+}
+
+function toggleSimpleSettings() {
+    const p = document.getElementById("simpleSettingsPanel");
+    if (!p) return;
+    if (document.getElementById("simpleWorkspace")?.hidden) {
+        toggleSimpleMode(true);
+    }
+    p.hidden = !p.hidden;
+    if (!p.hidden) {
+        const ds = document.getElementById("simpleDeepSeekKey");
+        const gem = document.getElementById("simpleGeminiKey");
+        const provSel = document.getElementById("simpleProviderSelect");
+        if (ds) ds.value = localStorage.getItem(SIMPLE_DS_KEY) || "";
+        if (gem) gem.value = localStorage.getItem(SIMPLE_GEM_KEY) || "";
+        const savedModel = localStorage.getItem("mbook_model_pref_v1") || "";
+        const savedProv = localStorage.getItem(SIMPLE_PROVIDER_KEY) || _inferProviderFromModel(savedModel);
+        if (provSel) provSel.value = ["builtin", "deepseek", "gemini"].includes(savedProv) ? savedProv : SIMPLE_DEFAULT_PROVIDER;
+        _syncProviderKeyVisibility(provSel?.value || SIMPLE_DEFAULT_PROVIDER);
+        refreshSimpleProviderModels(false);
+        refreshSimpleStorageInfo();
+    }
+    refreshSimpleStatusPill();
+}
+
+function saveSimpleSettings() {
+    const prov = document.getElementById("simpleProviderSelect")?.value || SIMPLE_DEFAULT_PROVIDER;
+    const ds = document.getElementById("simpleDeepSeekKey")?.value?.trim() || "";
+    const gem = document.getElementById("simpleGeminiKey")?.value?.trim() || "";
+    const mod = document.getElementById("simpleModelSelect")?.value || (DEFAULT_PROVIDER_MODELS[prov]?.[0]?.id || "builtin");
+    if (ds) localStorage.setItem(SIMPLE_DS_KEY, ds);
+    else localStorage.removeItem(SIMPLE_DS_KEY);
+    if (gem) localStorage.setItem(SIMPLE_GEM_KEY, gem);
+    else localStorage.removeItem(SIMPLE_GEM_KEY);
+    localStorage.setItem(SIMPLE_PROVIDER_KEY, prov);
+    localStorage.setItem(`mbook_model_pref_${prov}_v1`, mod);
+    localStorage.setItem("mbook_model_pref_v1", mod);
+    const st = document.getElementById("simpleSettingsStatus");
+    if (st) st.textContent = currentLanguage === "ta" ? "இந்தச் சாதனத்தில் சேமிக்கப்பட்டது." : "Saved on this device.";
+    refreshSimpleProviderModels(true);
+    refreshSimpleStatusPill();
+}
+
+function clearSimpleSettings() {
+    localStorage.removeItem(SIMPLE_DS_KEY);
+    localStorage.removeItem(SIMPLE_GEM_KEY);
+    localStorage.removeItem(SIMPLE_MODELS_CACHE_KEY);
+    const ds = document.getElementById("simpleDeepSeekKey");
+    const gem = document.getElementById("simpleGeminiKey");
+    if (ds) ds.value = "";
+    if (gem) gem.value = "";
+    const st = document.getElementById("simpleSettingsStatus");
+    if (st) st.textContent = currentLanguage === "ta" ? "Keys நீக்கப்பட்டன." : "Keys cleared.";
+    refreshSimpleProviderModels(false);
+    refreshSimpleStatusPill();
+}
+
+let _simpleStatusSeq = 0;
+
+async function refreshSimpleStatusPill() {
+    const pill = document.getElementById("simpleStatusPill");
+    const textEl = document.getElementById("simpleStatusText");
+    const dot = document.getElementById("simpleStatusDot");
+    if (!pill || !textEl || !dot) return;
+    const seq = ++_simpleStatusSeq;
+    const tamil = currentLanguage === "ta";
+    const rawProvider = (localStorage.getItem(SIMPLE_PROVIDER_KEY) || SIMPLE_DEFAULT_PROVIDER).toLowerCase();
+    const provider = ["builtin", "deepseek", "gemini"].includes(rawProvider) ? rawProvider : SIMPLE_DEFAULT_PROVIDER;
+    const model = localStorage.getItem(`mbook_model_pref_${provider}_v1`) ||
+        localStorage.getItem("mbook_model_pref_v1") || "";
+    let providerText = "";
+    let keyNeeded = false;
+    if (provider === "builtin") {
+        providerText = tamil ? "லோக்கல் பேக்கெண்ட் (API Key தேவையில்லை)" : "Local Backend (no API key)";
+    } else {
+        const keyInput = document.getElementById(provider === "gemini" ? "simpleGeminiKey" : "simpleDeepSeekKey");
+        const keyReady = !!((keyInput?.value || "").trim() || localStorage.getItem(provider === "gemini" ? SIMPLE_GEM_KEY : SIMPLE_DS_KEY));
+        const label = provider === "gemini" ? "Gemini" : "DeepSeek";
+        const modelPart = model && _inferProviderFromModel(model) === provider ? ` · ${model}` : "";
+        const keyPart = keyReady
+            ? (tamil ? " · API Key தயார்" : " · API key ready")
+            : (tamil ? " · API Key தேவை" : " · API key required");
+        providerText = `${label}${modelPart}${keyPart}`;
+        keyNeeded = !keyReady;
+    }
+
+    let online = false;
+    try {
+        const res = await fetch("/api/v1/health");
+        online = res.ok;
+    } catch { online = false; }
+    if (seq !== _simpleStatusSeq) return;
+    if (typeof updateBackendAvailabilityUI === "function") updateBackendAvailabilityUI(online);
+
+    if (online) {
+        const fallbackNote = keyNeeded
+            ? (tamil ? " — Settings-ல் API Key சேர்க்கவும்" : " — add API key in Settings")
+            : "";
+        textEl.textContent = `${tamil ? "சர்வர் தயார்" : "Server ready"} · ${providerText}${fallbackNote}`;
+        dot.style.background = keyNeeded ? "#d97706" : "#059669";
+        pill.style.borderColor = keyNeeded ? "#fcd34d" : "#a7f3d0";
+    } else {
+        textEl.textContent = tamil
+            ? "சர்வர் ஆஃப்லைன் — Settings (⚙️) → Backend URL / Token சரிபார்க்கவும்"
+            : "Server offline — open Settings (⚙️) and check Backend URL / Token";
+        dot.style.background = "#dc2626";
+        pill.style.borderColor = "#fca5a5";
+    }
+}
+
+function autoGrowSimpleInput() {
+    const box = document.getElementById("simpleInstructionInput");
+    if (!box) return;
+    box.style.height = "auto";
+    box.style.height = `${Math.min(Math.max(box.scrollHeight, 34), 110)}px`;
+}
+
+function useSimpleQuickPrompt(text) {
+    const box = document.getElementById("simpleInstructionInput");
+    if (box) {
+        box.value = text;
+        box.focus();
+        autoGrowSimpleInput();
+    }
+}
+
+function clearSimpleFiles() {
+    const inp = document.getElementById("simpleFileInput");
+    if (inp) inp.value = "";
+    const scanInput = document.getElementById("simpleScanInput");
+    if (scanInput) scanInput.value = "";
+    simpleSelectedFiles = [];
+    renderSimpleSelectedFiles(simpleSelectedFiles);
+}
+
+function prepareSimpleFilePicker() {
+    // Reset only the native picker value. The authoritative selection remains intact
+    // until a real change event arrives; cancel therefore cannot clear or misreport it.
+    const input = document.getElementById("simpleFileInput");
+    if (!input) return;
+    input.value = "";
+    input.click();
+}
+
+function adoptSimpleSelectedFiles(fileList) {
+    simpleSelectedFiles = Array.from(fileList || []);
+    renderSimpleSelectedFiles(simpleSelectedFiles);
+}
+
+function handleSimpleFileInputChange(fileList) {
+    const files = Array.from(fileList || []);
+    // Picker cancellation may surface as an empty change in some hosts. It must
+    // preserve the current authoritative selection; Clear is the explicit reset.
+    if (!files.length) return;
+    adoptSimpleSelectedFiles(files);
+}
+
+function adoptSimpleScanFiles(fileList) {
+    const files = Array.from(fileList || []);
+    const target = document.getElementById("simpleFileInput");
+    if (!files.length) return;
+    // The array is authoritative. The hidden input is only a compatibility bridge;
+    // some browsers/WebViews ignore or reject programmatic FileList assignment.
+    simpleSelectedFiles = files;
+    try {
+        // FileList is read-only in some browsers/WebViews; use DataTransfer when available.
+        if (typeof DataTransfer === "function") {
+            const transfer = new DataTransfer();
+            files.forEach(file => transfer.items.add(file));
+            target.files = transfer.files;
+        } else {
+            target.files = fileList;
+        }
+    } catch {
+        // Submission still uses simpleSelectedFiles, so the UI remains truthful.
+    }
+    renderSimpleSelectedFiles(simpleSelectedFiles);
+}
+
+function _simpleFileComboHint(files) {
+    const extOf = (f) => {
+        const name = String(f?.name || "");
+        const dot = name.lastIndexOf(".");
+        if (dot <= 0) return "";
+        if (name.slice(0, dot).split("").every(ch => ch === ".")) return "";
+        return name.slice(dot).toLowerCase();
+    };
+    const allowed = new Set([".xlsx", ".xls", ".pdf", ".jpg", ".jpeg", ".png", ".webp"]);
+    const exts = files.map(extOf);
+    const excel = exts.filter(e => e === ".xlsx" || e === ".xls").length;
+    const pdf = exts.filter(e => e === ".pdf").length;
+    const img = exts.filter(e => e === ".jpg" || e === ".jpeg" || e === ".png" || e === ".webp").length;
+    const unsupported = files.filter((f, i) => !allowed.has(exts[i]));
+    const ta = currentLanguage === "ta";
+    if (unsupported.length) {
+        const names = unsupported.map(f => String(f?.name || "") || "(no name)").join(", ");
+        return {
+            ok: false,
+            text: ta
+                ? `⚠️ ஆதரவில்லாத கோப்பு(கள்): ${names}. .xlsx, .xls, .pdf, .jpg, .jpeg, .png, .webp மட்டும் பயன்படுத்தவும்.`
+                : `⚠️ Unsupported file(s): ${names}. Use only .xlsx, .xls, .pdf, .jpg, .jpeg, .png, or .webp.`,
+        };
+    }
+    if (excel === 1 && pdf === 1 && img === 0 && files.length === 2) {
+        return { ok: true, text: ta ? "✅ PDF Source + Excel Reference → VERIFIED / DRAFT (.xlsx) — Settings-ல் Gemini/DeepSeek API Key தேவை" : "✅ PDF Source + Excel Reference → VERIFIED / DRAFT (.xlsx) — add Gemini/DeepSeek API Key in Settings" };
+    }
+    if (excel === 2 && files.length === 2) {
+        return { ok: true, text: ta ? "ℹ️ Estimate + Bill Form → reconciled Excel" : "ℹ️ Estimate + Bill Form → reconciled Excel" };
+    }
+    if (excel === 1 && files.length === 1) {
+        return { ok: true, text: ta ? "ℹ️ Excel analysis → new .xlsx output" : "ℹ️ Excel analysis → new .xlsx output" };
+    }
+    if (excel === 0 && img === 1 && files.length === 1) {
+        return { ok: true, text: ta ? "ℹ️ படம் (JPG, PNG, WEBP) → Gemini Vision — Settings-ல் Gemini API Key தேவை" : "ℹ️ Image (JPG/PNG/WEBP) → Gemini Vision — add Gemini API Key in Settings" };
+    }
+    if (excel === 0 && pdf === 1 && files.length === 1) {
+        return { ok: true, text: ta ? "ℹ️ PDF extraction → new .xlsx output (text PDF: DeepSeek / scanned PDF: Gemini Key)" : "ℹ️ PDF extraction → new .xlsx output (text PDF: DeepSeek / scanned PDF: Gemini Key)" };
+    }
+    return {
+        ok: false,
+        text: ta
+            ? "⚠️ சரியான இணைப்பு: 1 Excel / 2 Excel (Estimate + Bill Form) / 1 PDF / 1 படம் (JPG, PNG, WEBP) / 1 PDF Source + 1 Excel Reference."
+            : "⚠️ Valid attachments: 1 Excel, 2 Excel (Estimate + Bill Form), 1 PDF, 1 image (JPG/PNG/WEBP), or 1 PDF Source + 1 Excel Reference.",
+    };
+}
+
+function renderSimpleSelectedFiles(fileList) {
+    const host = document.getElementById("simpleFileList");
+    if (!host) return;
+    const files = Array.from(fileList || []);
+    if (!files.length) {
+        host.hidden = true;
+        host.innerHTML = "";
+        return;
+    }
+    host.hidden = false;
+    const hint = _simpleFileComboHint(files);
+    host.innerHTML = files.map(f => `<span style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:999px;padding:3px 9px;">📄 ${escapeHtml(f.name)} (${Math.max(1, Math.round(f.size / 1024))} KB)</span>`).join("") +
+        `<button type="button" onclick="clearSimpleFiles()" style="border:none;background:none;color:#dc2626;cursor:pointer;font-weight:700;">✕</button>` +
+        `<div style="flex-basis:100%;font-size:0.76rem;color:${hint.ok ? "#0f766e" : "#b45309"};">${escapeHtml(hint.text)}</div>`;
+}
+
+/* Simple Mode: persisted chat thread + last output restore */
+function _simpleLoadChat() {
+    try {
+        const raw = localStorage.getItem(SIMPLE_CHAT_KEY);
+        const list = raw ? JSON.parse(raw) : [];
+        return Array.isArray(list) ? list.filter(m => m && (m.role === "user" || m.role === "assistant")) : [];
+    } catch { return []; }
+}
+
+function _simplePersistChat() {
+    try {
+        localStorage.setItem(SIMPLE_CHAT_KEY, JSON.stringify(simpleChatMessages.slice(-SIMPLE_CHAT_MAX_MESSAGES)));
+    } catch { /* device storage may be full; chat stays in memory */ }
+}
+
+function simpleRenderChatMessage(msg) {
+    const feed = document.getElementById("simpleChatFeed");
+    if (!feed || !msg) return null;
+    const bubble = document.createElement("div");
+    bubble.dataset.simpleMsg = "1";
+    if (msg.role === "user") {
+        bubble.style.cssText = "align-self:flex-end;max-width:88%;background:#1e3a8a;color:#ffffff;border-radius:16px 16px 4px 16px;padding:10px 14px;font-size:0.92rem;white-space:pre-wrap;";
+        const files = Array.isArray(msg.files) ? msg.files : [];
+        if (files.length) {
+            const tags = document.createElement("div");
+            tags.style.cssText = "font-size:0.78rem;opacity:0.9;margin-bottom:4px;";
+            tags.textContent = files.map(name => `📎 ${name}`).join("  ");
+            bubble.appendChild(tags);
+        }
+        const txt = document.createElement("div");
+        txt.textContent = msg.text || "Analyze attached file(s)";
+        bubble.appendChild(txt);
+    } else {
+        bubble.style.cssText = "align-self:flex-start;max-width:94%;background:#ffffff;border:1px solid #e2e8f0;border-radius:18px 18px 18px 4px;padding:14px 16px;box-shadow:0 1px 3px rgba(15,23,42,0.04);";
+        const title = document.createElement("div");
+        title.style.cssText = "font-weight:700;font-size:0.85rem;color:#1e3a8a;margin-bottom:4px;";
+        title.textContent = "M-Book AI";
+        bubble.appendChild(title);
+        if (msg.badge) {
+            const badgeEl = document.createElement("div");
+            badgeEl.style.cssText = "font-weight:700;font-size:0.9rem;margin-bottom:6px;";
+            badgeEl.textContent = msg.badge;
+            if (msg.badgeColor) badgeEl.style.color = msg.badgeColor;
+            bubble.appendChild(badgeEl);
+        }
+        const body = document.createElement("div");
+        body.style.cssText = "font-size:0.9rem;white-space:pre-wrap;color:#1e293b;line-height:1.55;";
+        body.textContent = msg.text || "";
+        bubble.appendChild(body);
+    }
+    feed.appendChild(bubble);
+    return bubble;
+}
+
+function simplePushChatMessage(msg) {
+    simpleChatMessages.push(msg);
+    if (simpleChatMessages.length > SIMPLE_CHAT_MAX_MESSAGES) {
+        simpleChatMessages = simpleChatMessages.slice(-SIMPLE_CHAT_MAX_MESSAGES);
+    }
+    _simplePersistChat();
+    const bubble = simpleRenderChatMessage(msg);
+    if (bubble && typeof bubble.scrollIntoView === "function") {
+        bubble.scrollIntoView({ behavior: "smooth", block: "end" });
+    }
+    return bubble;
+}
+
+function restoreSimpleChat() {
+    simpleChatMessages = _simpleLoadChat();
+    simpleChatMessages.forEach(msg => simpleRenderChatMessage(msg));
+    _simpleRestoreLastOutput();
+}
+
+function clearSimpleChat() {
+    simpleChatMessages = [];
+    _simplePersistChat();
+    document.querySelectorAll("#simpleChatFeed [data-simple-msg='1']").forEach(el => el.remove());
+}
+
+function _simplePersistLastOutput(payload) {
+    try {
+        if (!payload || !payload.filename || !payload.file_base64) {
+            localStorage.removeItem(SIMPLE_OUTPUT_KEY);
+            return;
+        }
+        if (payload.file_base64.length > SIMPLE_OUTPUT_MAX_B64_CHARS) {
+            localStorage.setItem(SIMPLE_OUTPUT_KEY, JSON.stringify({ filename: payload.filename }));
+            return;
+        }
+        localStorage.setItem(SIMPLE_OUTPUT_KEY, JSON.stringify({ filename: payload.filename, file_base64: payload.file_base64 }));
+    } catch { /* ignore quota errors */ }
+}
+
+function _simpleRestoreLastOutput() {
+    try {
+        const raw = localStorage.getItem(SIMPLE_OUTPUT_KEY);
+        if (!raw) return;
+        const data = JSON.parse(raw);
+        if (!data || !data.filename || !data.file_base64) return;
+        lastSimpleDownload = { file_base64: data.file_base64, filename: data.filename };
+        const card = document.getElementById("simpleResultCard");
+        const badge = document.getElementById("simpleResultBadge");
+        const summary = document.getElementById("simpleResultSummary");
+        const dlWrap = document.getElementById("simpleDownloadWrap");
+        if (card) card.hidden = false;
+        if (badge) {
+            badge.textContent = currentLanguage === "ta" ? "💾 கடைசி Output தயார்" : "💾 Last output ready";
+            badge.style.color = "#0f766e";
+        }
+        if (summary) summary.textContent = data.filename;
+        if (dlWrap) dlWrap.hidden = false;
+    } catch { }
+}
+
+function focusSimpleGoogleVoice() {
+    const box = document.getElementById("simpleInstructionInput");
+    const hint = document.getElementById("simpleVoiceHint");
+    if (box) {
+        box.focus();
+        box.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+    if (hint) {
+        hint.textContent = currentLanguage === "ta"
+            ? "🎙️ உங்கள் Google Keyboard (Gboard)-ல் உள்ள Mic ஐகானைத் தட்டிப் பேசுங்கள் — உரை நேரடியாக இந்தப் பெட்டியில் பதிவாகும்."
+            : "🎙️ Tap the Mic icon on your Google Keyboard (Gboard) to dictate directly into this chat box.";
+        hint.style.color = "#1e40af";
+    }
+}
+
+let activeSimpleRec = null;
+
+function startSimpleVoice() {
+    const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+    const box = document.getElementById("simpleInstructionInput");
+    const hint = document.getElementById("simpleVoiceHint");
+    if (!SpeechRec) {
+        focusSimpleGoogleVoice();
+        return;
+    }
+    if (activeSimpleRec) {
+        try {
+            activeSimpleRec.stop();
+        } catch { }
+        activeSimpleRec = null;
+        return;
+    }
+    const baseText = box ? box.value.trim() : "";
+    const rec = new SpeechRec();
+    activeSimpleRec = rec;
+    rec.lang = currentLanguage === "ta" ? "ta-IN" : "en-IN";
+    rec.interimResults = true;
+    rec.continuous = false;
+    if (hint) {
+        hint.textContent = currentLanguage === "ta" ? "🎤 கேட்கிறது... பேசுங்கள்" : "🎤 Listening... speak now";
+        hint.style.color = "#059669";
+    }
+    rec.onresult = (e) => {
+        let transcript = "";
+        for (let i = 0; i < e.results.length; i++) {
+            transcript += e.results[i][0].transcript;
+        }
+        if (box && transcript.trim()) {
+            box.value = (baseText ? baseText + " " : "") + transcript.trim();
+            autoGrowSimpleInput();
+        }
+    };
+    rec.onerror = () => {
+        if (activeSimpleRec === rec) activeSimpleRec = null;
+        focusSimpleGoogleVoice();
+    };
+    rec.onend = () => {
+        if (activeSimpleRec === rec) activeSimpleRec = null;
+        if (hint && hint.textContent.includes("🎤")) {
+            hint.textContent = currentLanguage === "ta" ? "✅ குரல் பதிவு முடிந்தது." : "✅ Voice captured into chat box.";
+        }
+    };
+    rec.start();
+}
+
+function _triggerBase64XlsxDownload(b64, filename) {
+    const safeName = filename || "MBook_Output.xlsx";
+    const xlsxMime = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+    if (window.MBookNative && typeof window.MBookNative.saveFileBase64 === "function") {
+        const ok = window.MBookNative.saveFileBase64(safeName, xlsxMime, b64);
+        if (!ok && typeof showStatus === "function") {
+            showStatus("Excel save failed on device.", "error");
+        }
+        return;
+    }
+    const bin = atob(b64);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    const blob = new Blob([bytes], { type: xlsxMime });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = safeName;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+}
+
+function downloadLastSimpleOutput() {
+    if (!lastSimpleDownload) return;
+    _triggerBase64XlsxDownload(lastSimpleDownload.file_base64, lastSimpleDownload.filename);
+}
+
+function openLastSimpleOutput() {
+    if (!lastSimpleDownload) return;
+    const safeName = lastSimpleDownload.filename || "MBook_Output.xlsx";
+    const xlsxMime = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+    if (window.MBookNative && typeof window.MBookNative.openFileBase64 === "function") {
+        const ok = window.MBookNative.openFileBase64(safeName, xlsxMime, lastSimpleDownload.file_base64);
+        if (!ok && typeof showStatus === "function") showStatus("Excel open failed on device.", "error");
+        return;
+    }
+    _triggerBase64XlsxDownload(lastSimpleDownload.file_base64, safeName);
+    if (typeof showStatus === "function") showStatus("Saved the Excel. Open it from your browser downloads.", "info");
+}
+
+async function shareLastSimpleOutput() {
+    if (!lastSimpleDownload) return;
+    const safeName = lastSimpleDownload.filename || "MBook_Output.xlsx";
+    const xlsxMime = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+    if (window.MBookNative && typeof window.MBookNative.shareFileBase64 === "function") {
+        const ok = window.MBookNative.shareFileBase64(safeName, xlsxMime, lastSimpleDownload.file_base64);
+        if (!ok && typeof showStatus === "function") {
+            showStatus("Excel share failed on device.", "error");
+        }
+        return;
+    }
+    try {
+        const bin = atob(lastSimpleDownload.file_base64);
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        const file = new File([bytes], safeName, { type: xlsxMime });
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+            await navigator.share({ files: [file], title: safeName, text: "M-Book Output Excel" });
+            return;
+        }
+    } catch (err) {
+        if (err && err.name === "AbortError") return;
+    }
+    if (typeof showStatus === "function") {
+        showStatus("Direct share unavailable in this browser. Tap Download Output instead.", "info");
+    }
+}
+
+async function whatsappLastSimpleOutput() {
+    if (!lastSimpleDownload) return;
+    const safeName = lastSimpleDownload.filename || "MBook_Output.xlsx";
+    const xlsxMime = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+    if (window.MBookNative && typeof window.MBookNative.shareFileToWhatsAppBase64 === "function") {
+        const ok = window.MBookNative.shareFileToWhatsAppBase64(safeName, xlsxMime, lastSimpleDownload.file_base64);
+        if (!ok) {
+            const summary = document.getElementById("simpleResultSummary");
+            if (summary) summary.textContent = currentLanguage === "ta" ? "WhatsApp share திறக்க முடியவில்லை." : "Could not open WhatsApp share.";
+        }
+        return;
+    }
+    await shareLastSimpleOutput();
+}
+
+/* Storage folder settings (Android app storage routing) */
+function refreshSimpleStorageInfo() {
+    const el = document.getElementById("simpleStorageInfo");
+    if (!el) return;
+    const tamil = currentLanguage === "ta";
+    if (window.MBookNative && typeof window.MBookNative.getStorageInfo === "function") {
+        try {
+            const info = JSON.parse(window.MBookNative.getStorageInfo() || "{}");
+            const structure = info.structure || "MBook Builder/{Scans, Outputs/Excel, PDFs}";
+            if (info.mode === "custom") {
+                el.textContent = `${tamil ? "தேர்ந்தெடுத்த ஃபோல்டர்" : "Selected folder"}: ${info.label || "-"} — ${structure}`;
+            } else {
+                el.textContent = `Internal app storage — ${structure}`;
+            }
+            return;
+        } catch { }
+    }
+    el.textContent = tamil ? "Browser downloads (folder settings Android app-ல் கிடைக்கும்)" : "Browser downloads (folder settings available in the Android app)";
+}
+
+function chooseMBookStorageFolder() {
+    if (window.MBookNative && typeof window.MBookNative.chooseStorageFolder === "function") {
+        window.MBookNative.chooseStorageFolder();
+        return;
+    }
+    const st = document.getElementById("simpleSettingsStatus");
+    if (st) st.textContent = currentLanguage === "ta" ? "Folder மாற்ற Android app-ல் மட்டுமே." : "Folder change is available in the Android app.";
+}
+
+function resetMBookStorageFolder() {
+    if (window.MBookNative && typeof window.MBookNative.resetStorageFolder === "function") {
+        window.MBookNative.resetStorageFolder();
+        refreshSimpleStorageInfo();
+        return;
+    }
+    refreshSimpleStorageInfo();
+}
+
+window.onMBookStorageChanged = function (payload) {
+    try {
+        const info = typeof payload === "string" ? JSON.parse(payload) : payload;
+        const st = document.getElementById("simpleSettingsStatus");
+        if (st && info) st.textContent = currentLanguage === "ta" ? `சேமிப்பு: ${info.label || ""}` : `Storage: ${info.label || ""}`;
+    } catch { }
+    refreshSimpleStorageInfo();
+};
+
+async function runSimpleModeProcess() {
+    const fileInput = document.getElementById("simpleFileInput");
+    const instInput = document.getElementById("simpleInstructionInput");
+    const card = document.getElementById("simpleResultCard");
+    const badge = document.getElementById("simpleResultBadge");
+    const summary = document.getElementById("simpleResultSummary");
+    const dlWrap = document.getElementById("simpleDownloadWrap");
+    const btn = document.getElementById("simpleRunBtn");
+
+    if (btn && btn.disabled) return;
+
+    const files = simpleSelectedFiles.slice();
+    const instruction = (instInput?.value || "").trim();
+    if (!files.length && !instruction) {
+        alert(currentLanguage === "ta" ? "ஒரு கோப்பை இணைக்கவும் அல்லது விளக்கம் எழுதவும்." : "Attach a file or enter an instruction.");
+        return;
+    }
+
+    if (files.length) {
+        const combo = _simpleFileComboHint(files);
+        if (!combo.ok) {
+            simplePushChatMessage({ role: "user", text: instruction || "Analyze attached file(s)", files: files.map(f => f.name) });
+            simplePushChatMessage({
+                role: "assistant",
+                badge: currentLanguage === "ta" ? "❌ இணைப்பைச் சரிபார்க்கவும்" : "❌ Check attached files",
+                badgeColor: "#dc2626",
+                text: combo.text,
+            });
+            return;
+        }
+    }
+
+    const selectedProvider = (localStorage.getItem(SIMPLE_PROVIDER_KEY) || SIMPLE_DEFAULT_PROVIDER).toLowerCase();
+    if (selectedProvider === "deepseek" || selectedProvider === "gemini") {
+        const keyInput = document.getElementById(selectedProvider === "gemini" ? "simpleGeminiKey" : "simpleDeepSeekKey");
+        const keyReady = !!((keyInput?.value || "").trim() || localStorage.getItem(selectedProvider === "gemini" ? SIMPLE_GEM_KEY : SIMPLE_DS_KEY));
+        if (!keyReady) {
+            const label = selectedProvider === "gemini" ? "Google Gemini" : "DeepSeek";
+            simplePushChatMessage({ role: "user", text: instruction || "Analyze attached file(s)", files: files.map(f => f.name) });
+            simplePushChatMessage({
+                role: "assistant",
+                badge: currentLanguage === "ta" ? "❌ API Key தேவை" : "❌ API Key required",
+                badgeColor: "#dc2626",
+                text: currentLanguage === "ta"
+                    ? `${label} API Key தேவை. Settings (⚙️)-ல் Key சேர்க்கவும் அல்லது Local Backend தேர்ந்தெடுக்கவும்.`
+                    : `${label} API Key is required. Add it in Settings (⚙️) or select Local Backend.`,
+            });
+            return;
+        }
+    }
+
+    simplePushChatMessage({ role: "user", text: instruction || "Analyze attached file(s)", files: files.map(f => f.name) });
+    if (instInput) instInput.value = "";
+    autoGrowSimpleInput();
+
+    const pendingBubble = simpleRenderChatMessage({
+        role: "assistant",
+        badge: currentLanguage === "ta" ? "⏳ செயல்படுத்துகிறது..." : "⏳ Processing...",
+        badgeColor: "#1e40af",
+        text: currentLanguage === "ta" ? "கோப்பு மற்றும் AI ஆய்வு நடைபெறுகிறது..." : "Running analysis & Excel engine...",
+    });
+    if (pendingBubble) pendingBubble.scrollIntoView({ behavior: "smooth", block: "end" });
+
+    card.hidden = false;
+    dlWrap.hidden = true;
+    badge.textContent = currentLanguage === "ta" ? "⏳ செயல்படுத்துகிறது..." : "⏳ Processing...";
+    badge.style.color = "#1e40af";
+    summary.textContent = "";
+    if (btn) btn.disabled = true;
+
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 180000);
+    try {
+        const form = new FormData();
+        files.forEach(f => form.append("files", f));
+        form.append("instruction", instruction);
+
+        const res = await fetch("/api/v1/simple-process", {
+            method: "POST",
+            body: form,
+            signal: controller.signal
+        });
+        const rawText = await res.text();
+        let data = {};
+        if (rawText) {
+            try {
+                data = JSON.parse(rawText);
+            } catch {
+                if (!res.ok) {
+                    throw new Error(rawText.slice(0, 240) || `Processing failed (${res.status})`);
+                }
+                throw new Error("Server returned an invalid response.");
+            }
+        }
+        if (!res.ok) throw new Error(data.detail || `Processing failed (${res.status})`);
+
+        const okBadge = `✅ Completed (${data.provider || "Built-in"})`;
+        const summaryText = currentLanguage === "ta" ? (data.summary_ta || data.summary_en || "") : (data.summary_en || data.summary_ta || "");
+
+        if (pendingBubble) pendingBubble.remove();
+        simplePushChatMessage({ role: "assistant", badge: okBadge, badgeColor: "#059669", text: summaryText || (currentLanguage === "ta" ? "முடிந்தது." : "Done.") });
+
+        badge.textContent = okBadge;
+        badge.style.color = "#059669";
+        summary.textContent = data.filename ? `${currentLanguage === "ta" ? "கோப்பு" : "File"}: ${data.filename}` : "";
+
+        if (data.file_base64 && data.filename) {
+            lastSimpleDownload = { file_base64: data.file_base64, filename: data.filename };
+            _simplePersistLastOutput(lastSimpleDownload);
+            dlWrap.hidden = false;
+            _triggerBase64XlsxDownload(data.file_base64, data.filename);
+        } else {
+            lastSimpleDownload = null;
+            _simplePersistLastOutput(null);
+        }
+    } catch (err) {
+        let errText;
+        if (err && err.name === "AbortError") {
+            errText = currentLanguage === "ta"
+                ? "செயலாக்கம் 3 நிமிடங்களுக்கு மேல் ஆனதால் நிறுத்தப்பட்டது. சிறிய கோப்புடன் மீண்டும் முயற்சிக்கவும்."
+                : "Request timed out after 3 minutes. Please retry or split very large files.";
+        } else if (err && err.name === "TypeError") {
+            errText = currentLanguage === "ta"
+                ? "சர்வருடன் இணைக்க முடியவில்லை. Backend இயங்குகிறதா என்று சரிபார்த்து மீண்டும் முயற்சிக்கவும்."
+                : "Could not reach the backend server. Check that it is running and retry.";
+        } else {
+            errText = err?.message || "Processing failed";
+        }
+        if (/API[_ ]?Key|requires GEMINI|requires selecting|not configured/i.test(errText)) {
+            errText += currentLanguage === "ta"
+                ? "\n\n➡️ Settings (⚙️) → API Key சேர்க்கவும் (Photo/PDF → Gemini; PDF+Excel → DeepSeek அல்லது Gemini)."
+                : "\n\n➡️ Open Settings (⚙️) and add an API Key (Photo/PDF → Gemini; PDF+Excel → DeepSeek or Gemini).";
+        }
+        if (pendingBubble) pendingBubble.remove();
+        simplePushChatMessage({ role: "assistant", badge: "❌ Error", badgeColor: "#dc2626", text: errText });
+        badge.textContent = "❌ Error";
+        badge.style.color = "#dc2626";
+        summary.textContent = errText;
+    } finally {
+        clearTimeout(timeoutId);
+        if (btn) btn.disabled = false;
+        refreshSimpleStatusPill();
+    }
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+    try {
+        const savedMode = localStorage.getItem(UI_MODE_KEY);
+        toggleSimpleMode(savedMode !== "full");
+        applyUiLanguage();
+        restoreSimpleChat();
+        const simpleInput = document.getElementById("simpleInstructionInput");
+        if (simpleInput) {
+            simpleInput.addEventListener("keydown", (e) => {
+                if (e.key === "Enter" && !e.shiftKey) {
+                    e.preventDefault();
+                    runSimpleModeProcess();
+                }
+            });
+            simpleInput.addEventListener("input", autoGrowSimpleInput);
+        }
+        refreshSimpleStatusPill();
+    } catch { }
+});
