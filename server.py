@@ -71,19 +71,6 @@ async def _read_upload_limited(upload: UploadFile, max_bytes: int = MAX_UPLOAD_B
         chunks.append(chunk)
     return b"".join(chunks)
 
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=ALLOWED_ORIGINS,
-    allow_credentials=False,
-    allow_methods=["GET", "POST", "DELETE", "OPTIONS"],
-    # WebView sends provider/model/key headers during the preflight. Keep the
-    # explicit auth headers documented while accepting future client headers so
-    # production Firebase -> Render preflight cannot fail with 400.
-    allow_headers=["*"],
-    expose_headers=["Content-Disposition", "X-Reconcile-Summary", "X-Bill-Validation"],
-)
-
-
 @app.middleware("http")
 async def security_and_rate_limit_middleware(request: Request, call_next):
     path = request.url.path
@@ -131,6 +118,20 @@ async def security_and_rate_limit_middleware(request: Request, call_next):
         bucket.append(now)
 
     return await call_next(request)
+
+
+# Include CORS headers on authentication and rate limit errors.
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=ALLOWED_ORIGINS,
+    allow_credentials=False,
+    allow_methods=["GET", "POST", "DELETE", "OPTIONS"],
+    # WebView sends provider/model/key headers during the preflight. Keep the
+    # explicit auth headers documented while accepting future client headers so
+    # production Firebase -> Render preflight cannot fail with 400.
+    allow_headers=["*"],
+    expose_headers=["Content-Disposition", "X-Reconcile-Summary", "X-Bill-Validation"],
+)
 
 engine = MBookExcelEngine()
 BASE_DIR = Path(__file__).parent
@@ -505,7 +506,7 @@ async def _edit_excel_reference_only(upload: UploadFile, instruction: str, provi
     return {
         "status": "completed", "mode": "excel_reference_edit", "filename": name,
         "file_base64": base64.b64encode(output).decode("ascii"),
-        "provider": f"{provider} ({model})", "verification_status": report["verification_status"],
+        "provider": f"{'DeepSeek' if provider == 'deepseek' else 'Gemini'} ({model})", "verification_status": report["verification_status"],
         "summary_ta": plan.get("summary_ta") or f"Excel நிலை {report['verification_status']}",
         "summary_en": plan.get("summary_en") or f"Excel status {report['verification_status']}",
         "details": report,
@@ -627,6 +628,8 @@ async def simple_process_endpoint(
             f"- Inspect every PDF page 1 through {total_pdf_pages}; pages_reviewed must contain each exactly once.\n"
             "- NEVER write into non-anchor merged cells.\n"
             "- Only reference sheets and valid A1 cell coordinates.\n"
+            "- Preserve existing formulas. Change inputs instead of replacing formulas with totals.\n"
+            "- For requested formulas use Excel strings starting with = and actual sheet/cell references. Put uncertain targets in unresolved.\n"
             "- Never output Python or executable code.\n"
             f"User instruction: {instruction or 'Update the reference Excel workbook using exact values from the source PDF.'}\n"
             f"Reference workbook: {json.dumps(wb_spec, ensure_ascii=False)}"

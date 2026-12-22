@@ -70,3 +70,37 @@ class MultiSheetReferenceTests(unittest.TestCase):
             })
         self.assertEqual(report["verification_status"], "VERIFIED")
         self.assertEqual(report["audit"]["audit_scope"], "reference_formula_and_structure")
+
+class SimpleModeProductionTests(unittest.TestCase):
+    def test_cors_auth_failure_visible(self):
+        origin = "https://m-book-builder.web.app"
+        with patch.dict("os.environ", {"MBOOK_API_TOKEN":"synthetic", "MBOOK_REQUIRE_AUTH":"1"}), TestClient(server.app) as client:
+            for route, method in [("provider-models","GET"), ("simple-process","POST")]:
+                path = "/api/v1/" + route
+                headers = {"Origin": origin, "Access-Control-Request-Method": method,
+                           "Access-Control-Request-Headers":"x-api-key,x-deepseek-key,x-ai-provider,x-ai-model,x-model-preference"}
+                self.assertEqual(client.options(path, headers=headers).status_code, 200)
+                self.assertEqual(client.options(path, headers={**headers,"Origin":"https://untrusted.example"}).status_code, 400)
+                result = client.request(method,path,headers={"Origin":origin})
+                self.assertEqual(result.status_code,401)
+                self.assertEqual(result.headers.get("access-control-allow-origin"),origin)
+
+    def test_pdf_and_four_sheets(self):
+        from test_pdf_excel_edit import _make_text_pdf
+        edits = [{"sheet":"Measurements","cell":cell,"value":val,"source_page":1}
+                 for cell,val in [("B2",25),("C2",120),("E2","=ROUND(B2*C2,2)"),("D2",3000)]]
+        edits.append({"sheet":"Cover","cell":"A1","source_page":1})
+        response=MagicMock()
+        response.json.return_value={"choices":[{"message":{"content":json.dumps({"pages_reviewed":[1],"edits":edits,"unresolved":[]})}}]}
+        with TestClient(server.app) as client, patch("server.httpx.AsyncClient.post",new=AsyncMock(return_value=response)) as call, patch("pdf_excel_editor.recalculate_xlsx_com",return_value=False):
+            result=client.post("/api/v1/simple-process",files=[("files",("source.pdf",_make_text_pdf(),"application/pdf")),("files",("ref.xlsx",workbook_bytes(),"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))],data={"instruction":"E2ல் ROUND formula போடு"},headers={"X-AI-Provider":"deepseek","X-AI-Model":"deepseek-flash","X-DeepSeek-Key":"synthetic"})
+        self.assertEqual(result.status_code,200,result.text[:150])
+        self.assertIn("E2ல் ROUND",str(call.await_args.kwargs["json"]))
+        body=result.json()
+        self.assertEqual(body["verification_status"],"DRAFT")
+        self.assertEqual(body["details"]["rejected_count"],2)
+        wb=openpyxl.load_workbook(BytesIO(base64.b64decode(body["file_base64"])))
+        self.assertEqual(wb.sheetnames,["Cover","Measurements","Abstract","Summary"])
+        self.assertEqual([c.value for c in wb["Measurements"]["B2:E2"][0]],[25,120,"=B2*C2","=ROUND(B2*C2,2)"])
+        self.assertEqual(wb["Cover"]["A1"].value,"Project")
+        self.assertEqual(wb["Summary"]["A1"].value,"=Measurements!D2")

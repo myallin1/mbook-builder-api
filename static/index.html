@@ -882,14 +882,14 @@
                             data-ta="2. DeepSeek API Key (இந்தச் சாதனத்தில் சேமிக்கப்படும்)">2. DeepSeek API Key (Saved on
                             this device)</label>
                         <input id="simpleDeepSeekKey" type="password" class="form-control" placeholder="sk-..."
-                            onchange="refreshSimpleProviderModels(true)">
+                            oninput="saveSimpleProviderKeyDraft()" onchange="onSimpleProviderKeyChange()">
                     </div>
                     <div id="simpleGeminiKeyGroup" class="form-group" style="margin:0;" hidden>
                         <label for="simpleGeminiKey" data-en="2. Gemini API Key (Saved on this device)"
                             data-ta="2. Gemini API Key (இந்தச் சாதனத்தில் சேமிக்கப்படும்)">2. Gemini API Key (Saved on this
                             device)</label>
                         <input id="simpleGeminiKey" type="password" class="form-control" placeholder="AIza..."
-                            onchange="refreshSimpleProviderModels(true)">
+                            oninput="saveSimpleProviderKeyDraft()" onchange="onSimpleProviderKeyChange()">
                     </div>
                     <div id="simpleBuiltinHint" style="margin:0;padding:8px 10px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;color:#475569;font-size:0.82rem;" hidden
                         data-en="Local Backend runs the built-in offline engine — no API key needed."

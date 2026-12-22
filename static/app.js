@@ -103,7 +103,7 @@ function getApiBaseUrl() {
             const token = sessionStorage.getItem(_tokenKeyForOrigin(targetOrigin)) || "";
             const isAiEndpoint = /^\/api\/v1\/(simple-process|interpret-command|studio\/explain|explain-excel|extract-measurement|extract-measurements-batch|assistant-scan|provider-models)/.test(origPath);
             const savedProvider = isAiEndpoint ? (localStorage.getItem("mbook_provider_pref_v1") || "builtin") : "";
-            const provider = ["builtin", "deepseek", "gemini"].includes(savedProvider) ? savedProvider : "builtin";
+            const provider = !isAiEndpoint ? "" : ["builtin", "deepseek", "gemini"].includes(savedProvider) ? savedProvider : "builtin";
             const modelPref = isAiEndpoint ? (
                 localStorage.getItem(`mbook_model_pref_${provider}_v1`) ||
                 localStorage.getItem("mbook_model_pref_v1") || ""
@@ -2878,7 +2878,42 @@ function _populateModelSelect(models, preferredId) {
     }
 }
 
+function _persistSimpleProviderModel(provider) {
+    if (!provider) return;
+    const model = document.getElementById("simpleModelSelect")?.value || "";
+    if (!model) return;
+    localStorage.setItem(SIMPLE_PROVIDER_KEY, provider);
+    localStorage.setItem(`mbook_model_pref_${provider}_v1`, model);
+    localStorage.setItem("mbook_model_pref_v1", model);
+}
+
+function saveSimpleProviderKeyDraft() {
+    const provider = document.getElementById("simpleProviderSelect")?.value || SIMPLE_DEFAULT_PROVIDER;
+    if (provider === "deepseek") {
+        const key = document.getElementById("simpleDeepSeekKey")?.value?.trim() || "";
+        if (key) localStorage.setItem(SIMPLE_DS_KEY, key);
+        else localStorage.removeItem(SIMPLE_DS_KEY);
+    } else if (provider === "gemini") {
+        const key = document.getElementById("simpleGeminiKey")?.value?.trim() || "";
+        if (key) localStorage.setItem(SIMPLE_GEM_KEY, key);
+        else localStorage.removeItem(SIMPLE_GEM_KEY);
+    }
+}
+
+function onSimpleProviderKeyChange() {
+    const provider = document.getElementById("simpleProviderSelect")?.value || SIMPLE_DEFAULT_PROVIDER;
+    saveSimpleProviderKeyDraft();
+    if (provider === "deepseek" || provider === "gemini") {
+        localStorage.setItem(SIMPLE_PROVIDER_KEY, provider);
+    }
+    refreshSimpleProviderModels(true);
+    refreshSimpleStatusPill();
+}
+
+let _simpleModelFetchSeq = 0;
+
 async function refreshSimpleProviderModels(forceLive = false) {
+    const fetchSeq = ++_simpleModelFetchSeq;
     const provSel = document.getElementById("simpleProviderSelect");
     const note = document.getElementById("simpleModelFetchNote");
     const provider = provSel?.value || SIMPLE_DEFAULT_PROVIDER;
@@ -2897,6 +2932,7 @@ async function refreshSimpleProviderModels(forceLive = false) {
     } else {
         _populateModelSelect(DEFAULT_PROVIDER_MODELS[provider] || DEFAULT_PROVIDER_MODELS[SIMPLE_DEFAULT_PROVIDER], preferredModel);
     }
+    _persistSimpleProviderModel(provider);
 
     if (provider === "builtin") {
         if (note) note.textContent = currentLanguage === "ta" ? "லோக்கல் பேக்கெண்ட் தயார் — API Key தேவையில்லை." : "Local Backend ready — no API key needed.";
@@ -2932,8 +2968,14 @@ async function refreshSimpleProviderModels(forceLive = false) {
         const res = await fetch(`/api/v1/provider-models?provider=${encodeURIComponent(provider)}`, { headers });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data = await res.json();
+        // A slow response must never overwrite a newer provider/key selection.
+        const currentProvider = document.getElementById("simpleProviderSelect")?.value || SIMPLE_DEFAULT_PROVIDER;
+        const currentKey = (document.getElementById(provider === "deepseek" ? "simpleDeepSeekKey" : "simpleGeminiKey")?.value?.trim() ||
+            localStorage.getItem(provider === "deepseek" ? SIMPLE_DS_KEY : SIMPLE_GEM_KEY) || "");
+        if (fetchSeq !== _simpleModelFetchSeq || currentProvider !== provider || currentKey !== activeKey) return;
         const models = Array.isArray(data.models) && data.models.length ? data.models : (DEFAULT_PROVIDER_MODELS[provider] || []);
         _populateModelSelect(models, preferredModel);
+        _persistSimpleProviderModel(provider);
         if (data.source === "live") {
             cache[provider] = models;
             try { localStorage.setItem(SIMPLE_MODELS_CACHE_KEY, JSON.stringify(cache)); } catch { }
@@ -2942,6 +2984,7 @@ async function refreshSimpleProviderModels(forceLive = false) {
             note.textContent = data.warning || (currentLanguage === "ta" ? "Default models காட்டப்படுகின்றன." : "Showing default models.");
         }
     } catch {
+        if (fetchSeq !== _simpleModelFetchSeq) return;
         if (note) note.textContent = currentLanguage === "ta" ? "Live fetch முடியவில்லை; default models காட்டப்படுகின்றன." : "Live fetch unavailable; showing defaults.";
     }
 }
@@ -3115,6 +3158,14 @@ function handleSimpleFileInputChange(fileList) {
     // Picker cancellation may surface as an empty change in some hosts. It must
     // preserve the current authoritative selection; Clear is the explicit reset.
     if (!files.length) return;
+    // Retain a complementary source/template when using two picker sessions.
+    if (files.length === 1 && simpleSelectedFiles.length === 1) {
+        const pair = [simpleSelectedFiles[0], files[0]];
+        if (pair.some(f => /[.]pdf$/i.test(f.name)) && pair.some(f => /[.]xlsx?$/i.test(f.name))) {
+            adoptSimpleSelectedFiles(pair);
+            return;
+        }
+    }
     adoptSimpleSelectedFiles(files);
 }
 
@@ -3218,6 +3269,39 @@ function _simplePersistChat() {
     } catch { /* device storage may be full; chat stays in memory */ }
 }
 
+function openChatOutputStore() {
+    return new Promise((resolve, reject) => {
+        const request = indexedDB.open("mbook_chat_outputs", 1);
+        request.onupgradeneeded = () => request.result.createObjectStore("files");
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+    });
+}
+
+async function storeChatOutput(id, payload) {
+    const db = await openChatOutputStore();
+    try {
+        await new Promise((resolve, reject) => {
+            const tx = db.transaction("files", "readwrite");
+            tx.objectStore("files").put(payload, id);
+            tx.oncomplete = resolve;
+            tx.onerror = () => reject(tx.error);
+            tx.onabort = () => reject(tx.error);
+        });
+    } finally { db.close(); }
+}
+
+async function readChatOutput(id) {
+    const db = await openChatOutputStore();
+    try {
+        return await new Promise((resolve, reject) => {
+            const req = db.transaction("files", "readonly").objectStore("files").get(id);
+            req.onsuccess = () => resolve(req.result);
+            req.onerror = () => reject(req.error);
+        });
+    } finally { db.close(); }
+}
+
 function simpleRenderChatMessage(msg) {
     const feed = document.getElementById("simpleChatFeed");
     if (!feed || !msg) return null;
@@ -3252,6 +3336,25 @@ function simpleRenderChatMessage(msg) {
         body.style.cssText = "font-size:0.9rem;white-space:pre-wrap;color:#1e293b;line-height:1.55;";
         body.textContent = msg.text || "";
         bubble.appendChild(body);
+        if (msg.outputId) {
+            const actions = document.createElement("div");
+            actions.style.cssText = "display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;";
+            for (const [label, action] of [["Open", openLastSimpleOutput], ["Save", downloadLastSimpleOutput], ["Share", shareLastSimpleOutput], ["WhatsApp", whatsappLastSimpleOutput]]) {
+                const button = document.createElement("button");
+                button.type = "button";
+                button.className = "btn btn-secondary btn-sm";
+                button.textContent = label;
+                button.onclick = async () => {
+                    try {
+                        const output = await readChatOutput(msg.outputId);
+                        if (!output) throw new Error("This output is no longer available on this device.");
+                        await action(output);
+                    } catch (error) { showStatus(error.message || "Could not open output.", "error"); }
+                };
+                actions.appendChild(button);
+            }
+            bubble.appendChild(actions);
+        }
     }
     feed.appendChild(bubble);
     return bubble;
@@ -3406,37 +3509,37 @@ function _triggerBase64XlsxDownload(b64, filename) {
     URL.revokeObjectURL(url);
 }
 
-function downloadLastSimpleOutput() {
-    if (!lastSimpleDownload) return;
-    _triggerBase64XlsxDownload(lastSimpleDownload.file_base64, lastSimpleDownload.filename);
+function downloadLastSimpleOutput(output = lastSimpleDownload) {
+    if (!output) return;
+    _triggerBase64XlsxDownload(output.file_base64, output.filename);
 }
 
-function openLastSimpleOutput() {
-    if (!lastSimpleDownload) return;
-    const safeName = lastSimpleDownload.filename || "MBook_Output.xlsx";
+function openLastSimpleOutput(output = lastSimpleDownload) {
+    if (!output) return;
+    const safeName = output.filename || "MBook_Output.xlsx";
     const xlsxMime = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
     if (window.MBookNative && typeof window.MBookNative.openFileBase64 === "function") {
-        const ok = window.MBookNative.openFileBase64(safeName, xlsxMime, lastSimpleDownload.file_base64);
+        const ok = window.MBookNative.openFileBase64(safeName, xlsxMime, output.file_base64);
         if (!ok && typeof showStatus === "function") showStatus("Excel open failed on device.", "error");
         return;
     }
-    _triggerBase64XlsxDownload(lastSimpleDownload.file_base64, safeName);
+    _triggerBase64XlsxDownload(output.file_base64, safeName);
     if (typeof showStatus === "function") showStatus("Saved the Excel. Open it from your browser downloads.", "info");
 }
 
-async function shareLastSimpleOutput() {
-    if (!lastSimpleDownload) return;
-    const safeName = lastSimpleDownload.filename || "MBook_Output.xlsx";
+async function shareLastSimpleOutput(output = lastSimpleDownload) {
+    if (!output) return;
+    const safeName = output.filename || "MBook_Output.xlsx";
     const xlsxMime = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
     if (window.MBookNative && typeof window.MBookNative.shareFileBase64 === "function") {
-        const ok = window.MBookNative.shareFileBase64(safeName, xlsxMime, lastSimpleDownload.file_base64);
+        const ok = window.MBookNative.shareFileBase64(safeName, xlsxMime, output.file_base64);
         if (!ok && typeof showStatus === "function") {
             showStatus("Excel share failed on device.", "error");
         }
         return;
     }
     try {
-        const bin = atob(lastSimpleDownload.file_base64);
+        const bin = atob(output.file_base64);
         const bytes = new Uint8Array(bin.length);
         for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
         const file = new File([bytes], safeName, { type: xlsxMime });
@@ -3452,19 +3555,19 @@ async function shareLastSimpleOutput() {
     }
 }
 
-async function whatsappLastSimpleOutput() {
-    if (!lastSimpleDownload) return;
-    const safeName = lastSimpleDownload.filename || "MBook_Output.xlsx";
+async function whatsappLastSimpleOutput(output = lastSimpleDownload) {
+    if (!output) return;
+    const safeName = output.filename || "MBook_Output.xlsx";
     const xlsxMime = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
     if (window.MBookNative && typeof window.MBookNative.shareFileToWhatsAppBase64 === "function") {
-        const ok = window.MBookNative.shareFileToWhatsAppBase64(safeName, xlsxMime, lastSimpleDownload.file_base64);
+        const ok = window.MBookNative.shareFileToWhatsAppBase64(safeName, xlsxMime, output.file_base64);
         if (!ok) {
             const summary = document.getElementById("simpleResultSummary");
             if (summary) summary.textContent = currentLanguage === "ta" ? "WhatsApp share திறக்க முடியவில்லை." : "Could not open WhatsApp share.";
         }
         return;
     }
-    await shareLastSimpleOutput();
+    await shareLastSimpleOutput(output);
 }
 
 /* Storage folder settings (Android app storage routing) */
@@ -3608,23 +3711,40 @@ async function runSimpleModeProcess() {
                 throw new Error("Server returned an invalid response.");
             }
         }
+        if (res.status === 401) throw new Error(currentLanguage === "ta" ? "Settings பக்கத்தில் Backend Token சரிபார்க்கவும். AI key தனியானது." : "Check the Backend Token in Settings. It is separate from your AI key.");
+        if (res.status === 404 && !data.file_base64) throw new Error(currentLanguage === "ta" ? "இந்த சர்வரில் Simple Mode பாதை கிடைக்கவில்லை. Backend URL மற்றும் பதிப்பைச் சரிபார்க்கவும்." : "Simple Mode endpoint unavailable. Check backend URL and version.");
         if (!res.ok) throw new Error(data.detail || `Processing failed (${res.status})`);
 
-        const okBadge = `✅ Completed (${data.provider || "Built-in"})`;
+        const draft = data.verification_status === "DRAFT" || /^DRAFT_/i.test(data.filename || "");
+        const resultColor = draft ? "#b45309" : "#059669";
+        const okBadge = draft ? (currentLanguage === "ta" ? "⚠️ வரைவு · சரிபார்க்கவும்" : "⚠️ Draft · Review required") : `✅ Completed (${data.provider || "Built-in"})`;
         const summaryText = currentLanguage === "ta" ? (data.summary_ta || data.summary_en || "") : (data.summary_en || data.summary_ta || "");
 
+        let outputId = null;
+        if (data.file_base64 && data.filename) {
+            try {
+                outputId = globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+                await storeChatOutput(outputId, { file_base64: data.file_base64, filename: data.filename });
+            } catch {
+                outputId = null;
+                if (typeof showStatus === "function") showStatus("Chat output storage unavailable. Use Save on the result card.", "info");
+            }
+        }
+
         if (pendingBubble) pendingBubble.remove();
-        simplePushChatMessage({ role: "assistant", badge: okBadge, badgeColor: "#059669", text: summaryText || (currentLanguage === "ta" ? "முடிந்தது." : "Done.") });
+        simplePushChatMessage({ role: "assistant", badge: okBadge, badgeColor: resultColor, outputId, text: summaryText || (currentLanguage === "ta" ? "முடிந்தது." : "Done.") });
 
         badge.textContent = okBadge;
-        badge.style.color = "#059669";
+        badge.style.color = resultColor;
         summary.textContent = data.filename ? `${currentLanguage === "ta" ? "கோப்பு" : "File"}: ${data.filename}` : "";
 
         if (data.file_base64 && data.filename) {
             lastSimpleDownload = { file_base64: data.file_base64, filename: data.filename };
             _simplePersistLastOutput(lastSimpleDownload);
             dlWrap.hidden = false;
-            _triggerBase64XlsxDownload(data.file_base64, data.filename);
+            if (window.MBookNative && typeof window.MBookNative.saveFileBase64 === "function") {
+                _triggerBase64XlsxDownload(data.file_base64, data.filename);
+            }
         } else {
             lastSimpleDownload = null;
             _simplePersistLastOutput(null);

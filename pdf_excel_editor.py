@@ -178,7 +178,10 @@ def apply_edit_plan_to_copy(
         cell_ref = str(edit.get("cell") or "").strip().upper().replace("$", "")
         reason = str(edit.get("reason") or "").strip()
         source_page = edit.get("source_page")
-        value = edit.get("value")
+        if "value" not in edit:
+            rejected.append({"index": idx, "sheet": sheet_name, "cell": cell_ref, "reason": "Missing edit value"})
+            continue
+        value = edit["value"]
 
         if sheet_name not in wb.sheetnames:
             rejected.append({"index": idx, "sheet": sheet_name, "cell": cell_ref, "reason": f"Sheet '{sheet_name}' does not exist in reference workbook"})
@@ -241,6 +244,9 @@ def apply_edit_plan_to_copy(
             row_idx, col_idx = coordinate_to_tuple(cell_ref)
             cell = ws.cell(row=row_idx, column=col_idx)
             old_val = cell.value
+            if cell.data_type == "f" and not (isinstance(value, str) and value.startswith("=")):
+                rejected.append({"index": idx, "sheet": sheet_name, "cell": cell_ref, "reason": "Existing formula requires a replacement formula"})
+                continue
             cell.value = value
             seen_targets.add(target_key)
             applied.append({
