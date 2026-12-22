@@ -1,0 +1,2474 @@
+{
+  "header": {
+    "corporation": "ERODE CITY MUNICIPAL CORPORATION",
+    "zone": "ZONE-III",
+    "work_name": "Veerappampalayam PDS Shop",
+    "sheet_title": "V.Palayam PDS Shop"
+  },
+  "items": [
+    {
+      "sl_no": 1,
+      "title": "Painting wall (Emulsion Paint)",
+      "specification": "Painting two coats for Interior surface with approved Interior Plastic Emulsion paint approved quality and colour over a priming coat, including thorough scrapping, clean removal of dirt, etc complete and including necessary plaster of paris, putty, wherever required etc, complete as per standard specification.",
+      "rate": 282.15,
+      "pages": [
+        {
+          "page_name": "Page 1",
+          "measurements": [
+            {
+              "description": "Ceiling",
+              "nos_1": 1,
+              "operator": "x",
+              "nos_2": 1,
+              "length": 18.0,
+              "breadth": 9.3,
+              "depth": null,
+              "depth_text": null,
+              "depth_calc": null,
+              "direct_qty": null
+            },
+            {
+              "description": "D/F OTS",
+              "nos_1": -1,
+              "operator": "x",
+              "nos_2": 1,
+              "length": 3.15,
+              "breadth": 2.6,
+              "depth": null,
+              "depth_text": null,
+              "depth_calc": null,
+              "direct_qty": null
+            },
+            {
+              "description": "Beam sides",
+              "nos_1": 4,
+              "operator": "x",
+              "nos_2": 2,
+              "length": 9.3,
+              "breadth": null,
+              "depth": 0.58,
+              "depth_text": null,
+              "depth_calc": null,
+              "direct_qty": null
+            },
+            {
+              "description": "Beam sides",
+              "nos_1": 1,
+              "operator": "x",
+              "nos_2": 2,
+              "length": 6.0,
+              "breadth": null,
+              "depth": 0.58,
+              "depth_text": null,
+              "depth_calc": null,
+              "direct_qty": null
+            },
+            {
+              "description": "Ladies Toilet Ceiling",
+              "nos_1": 1,
+              "operator": "x",
+              "nos_2": 1,
+              "length": 5.92,
+              "breadth": 3.3,
+              "depth": null,
+              "depth_text": null,
+              "depth_calc": null,
+              "direct_qty": null
+            },
+            {
+              "description": "Beam sides",
+              "nos_1": 1,
+              "operator": "x",
+              "nos_2": 2,
+              "length": 2.82,
+              "breadth": null,
+              "depth": 0.58,
+              "depth_text": null,
+              "depth_calc": null,
+              "direct_qty": null
+            },
+            {
+              "description": "Reception & Registration",
+              "nos_1": 1,
+              "operator": "x",
+              "nos_2": 1,
+              "length": 5.82,
+              "breadth": 3.65,
+              "depth": null,
+              "depth_text": null,
+              "depth_calc": null,
+              "direct_qty": null
+            }
+          ]
+        },
+        {
+          "page_name": "Page 2",
+          "measurements": [
+            {
+              "description": "Add Beam sides",
+              "nos_1": 1,
+              "operator": "x",
+              "nos_2": 2,
+              "length": 3.0,
+              "breadth": null,
+              "depth": 0.25,
+              "depth_text": null,
+              "depth_calc": null,
+              "direct_qty": null
+            },
+            {
+              "description": "Add Beam sides",
+              "nos_1": 1,
+              "operator": "x",
+              "nos_2": 2,
+              "length": 5.42,
+              "breadth": null,
+              "depth": 0.25,
+              "depth_text": null,
+              "depth_calc": null,
+              "direct_qty": null
+            },
+            {
+              "description": "Add Beam sides",
+              "nos_1": 1,
+              "operator": "x",
+              "nos_2": 1,
+              "length": 5.42,
+              "breadth": null,
+              "depth": 0.25,
+              "depth_text": null,
+              "depth_calc": null,
+              "direct_qty": null
+            },
+            {
+              "description": "Gents Toilet",
+              "nos_1": -1,
+              "operator": "x",
+              "nos_2": 1,
+              "length": 8.65,
+              "breadth": 3.3,
+              "depth": null,
+              "depth_text": null,
+              "depth_calc": null,
+              "direct_qty": null
+            },
+            {
+              "description": "Beam sides",
+              "nos_1": 1,
+              "operator": "x",
+              "nos_2": 2,
+              "length": 2.85,
+              "breadth": null,
+              "depth": 0.58,
+              "depth_text": null,
+              "depth_calc": null,
+              "direct_qty": null
+            },
+            {
+              "description": "Toilet Passage",
+              "nos_1": 1,
+              "operator": "x",
+              "nos_2": 1,
+              "length": 2.85,
+              "breadth": 1.75,
+              "depth": null,
+              "depth_text": null,
+              "depth_calc": null,
+              "direct_qty": null
+            },
+            {
+              "description": "Entrance Corridor",
+              "nos_1": 1,
+              "operator": "x",
+              "nos_2": 1,
+              "length": 2.7,
+              "breadth": null,
+              "depth": null,
+              "depth_text": null,
+              "depth_calc": null,
+              "direct_qty": null
+            },
+            {
+              "description": "Entrance Corridor",
+              "nos_1": 1,
+              "operator": "x",
+              "nos_2": 1,
+              "length": 15.0,
+              "breadth": null,
+              "depth": null,
+              "depth_text": null,
+              "depth_calc": null,
+              "direct_qty": null
+            },
+            {
+              "description": "Entrance Corridor",
+              "nos_1": 1,
+              "operator": "x",
+              "nos_2": 1,
+              "length": 11.15,
+              "breadth": 3.1,
+              "depth": null,
+              "depth_text": null,
+              "depth_calc": null,
+              "direct_qty": null
+            },
+            {
+              "description": "Beam sides",
+              "nos_1": 1,
+              "operator": "x",
+              "nos_2": 2,
+              "length": 3.0,
+              "breadth": null,
+              "depth": 0.23,
+              "depth_text": null,
+              "depth_calc": null,
+              "direct_qty": null
+            },
+            {
+              "description": "Beam sides",
+              "nos_1": 1,
+              "operator": "x",
+              "nos_2": 2,
+              "length": 3.85,
+              "breadth": null,
+              "depth": 0.23,
+              "depth_text": null,
+              "depth_calc": null,
+              "direct_qty": null
+            },
+            {
+              "description": "Lift near beam",
+              "nos_1": 1,
+              "operator": "x",
+              "nos_2": 2,
+              "length": 2.35,
+              "breadth": null,
+              "depth": 0.23,
+              "depth_text": null,
+              "depth_calc": null,
+              "direct_qty": null
+            }
+          ]
+        },
+        {
+          "page_name": "Page 3",
+          "measurements": [
+            {
+              "description": "Column",
+              "nos_1": 1,
+              "operator": "x",
+              "nos_2": 1,
+              "length": 1.6,
+              "breadth": null,
+              "depth": 0.75,
+              "depth_text": null,
+              "depth_calc": null,
+              "direct_qty": null
+            },
+            {
+              "description": "Ramp wall 2nd flight (S/side) wall",
+              "nos_1": 1,
+              "operator": "x",
+              "nos_2": 1,
+              "length": 8.95,
+              "breadth": null,
+              "depth": null,
+              "depth_text": "(3.65+5.50)/2",
+              "depth_calc": "=(3.65+5.50)/2",
+              "direct_qty": null
+            },
+            {
+              "description": "Landing",
+              "nos_1": 1,
+              "operator": "x",
+              "nos_2": 1,
+              "length": 2.0,
+              "breadth": 5.5,
+              "depth": null,
+              "depth_text": null,
+              "depth_calc": null,
+              "direct_qty": null
+            },
+            {
+              "description": "D/F Window",
+              "nos_1": -1,
+              "operator": "x",
+              "nos_2": 2,
+              "length": 1.5,
+              "breadth": null,
+              "depth": 1.5,
+              "depth_text": null,
+              "depth_calc": null,
+              "direct_qty": null
+            },
+            {
+              "description": "D/F Ventilator",
+              "nos_1": -1,
+              "operator": "x",
+              "nos_2": 2,
+              "length": 0.9,
+              "breadth": null,
+              "depth": 0.9,
+              "depth_text": null,
+              "depth_calc": null,
+              "direct_qty": null
+            },
+            {
+              "description": "Add Jambs - Window",
+              "nos_1": 1,
+              "operator": "x",
+              "nos_2": 2,
+              "length": 6.0,
+              "breadth": 0.15,
+              "depth": null,
+              "depth_text": null,
+              "depth_calc": null,
+              "direct_qty": null
+            },
+            {
+              "description": "Landing wall",
+              "nos_1": 1,
+              "operator": "x",
+              "nos_2": 1,
+              "length": 3.3,
+              "breadth": null,
+              "depth": 1.32,
+              "depth_text": null,
+              "depth_calc": null,
+              "direct_qty": null
+            },
+            {
+              "description": "Sides",
+              "nos_1": 1,
+              "operator": "x",
+              "nos_2": 2,
+              "length": 1.35,
+              "breadth": 0.23,
+              "depth": null,
+              "depth_text": null,
+              "depth_calc": null,
+              "direct_qty": null
+            },
+            {
+              "description": "Beam sides",
+              "nos_1": 1,
+              "operator": "x",
+              "nos_2": 1,
+              "length": 3.3,
+              "breadth": null,
+              "depth": 0.8,
+              "depth_text": null,
+              "depth_calc": null,
+              "direct_qty": null
+            }
+          ]
+        },
+        {
+          "page_name": "Page 4",
+          "measurements": [
+            {
+              "description": "Painting walls - Ladies Toilet inner wall alround",
+              "nos_1": 1,
+              "operator": "x",
+              "nos_2": 1,
+              "length": 18.44,
+              "breadth": null,
+              "depth": 1.27,
+              "depth_text": null,
+              "depth_calc": null,
+              "direct_qty": null
+            },
+            {
+              "description": "D/F Glazed window Ventilator",
+              "nos_1": -1,
+              "operator": "x",
+              "nos_2": 1,
+              "length": 2.25,
+              "breadth": null,
+              "depth": 0.53,
+              "depth_text": null,
+              "depth_calc": null,
+              "direct_qty": null
+            },
+            {
+              "description": "D/F Glazed window Ventilator",
+              "nos_1": -1,
+              "operator": "x",
+              "nos_2": 1,
+              "length": 2.55,
+              "breadth": null,
+              "depth": 0.53,
+              "depth_text": null,
+              "depth_calc": null,
+              "direct_qty": null
+            },
+            {
+              "description": "D/F Glazed window Ventilator",
+              "nos_1": -1,
+              "operator": "x",
+              "nos_2": 1,
+              "length": 2.8,
+              "breadth": null,
+              "depth": 0.53,
+              "depth_text": null,
+              "depth_calc": null,
+              "direct_qty": null
+            },
+            {
+              "description": "D/F Door open",
+              "nos_1": -1,
+              "operator": "x",
+              "nos_2": 1,
+              "length": 1.0,
+              "breadth": null,
+              "depth": 0.3,
+              "depth_text": null,
+              "depth_calc": null,
+              "direct_qty": null
+            },
+            {
+              "description": "Add jambs (outer ventilator)",
+              "nos_1": 1,
+              "operator": "x",
+              "nos_2": 1,
+              "length": 6.66,
+              "breadth": 0.23,
+              "depth": null,
+              "depth_text": null,
+              "depth_calc": null,
+              "direct_qty": null
+            },
+            {
+              "description": "Add jambs (outer ventilator)",
+              "nos_1": 1,
+              "operator": "x",
+              "nos_2": 1,
+              "length": 6.16,
+              "breadth": 0.23,
+              "depth": null,
+              "depth_text": null,
+              "depth_calc": null,
+              "direct_qty": null
+            }
+          ]
+        },
+        {
+          "page_name": "Page 5",
+          "measurements": [
+            {
+              "description": "Add jambs - Ventilator",
+              "nos_1": 1,
+              "operator": "x",
+              "nos_2": 1,
+              "length": 3.36,
+              "breadth": 0.2,
+              "depth": null,
+              "depth_text": null,
+              "depth_calc": null,
+              "direct_qty": null
+            },
+            {
+              "description": "Add jambs - Ventilator",
+              "nos_1": 1,
+              "operator": "x",
+              "nos_2": 1,
+              "length": 3.26,
+              "breadth": 0.2,
+              "depth": null,
+              "depth_text": null,
+              "depth_calc": null,
+              "direct_qty": null
+            },
+            {
+              "description": "Add Door Jambs",
+              "nos_1": 1,
+              "operator": "x",
+              "nos_2": 1,
+              "length": 1.57,
+              "breadth": 0.15,
+              "depth": null,
+              "depth_text": null,
+              "depth_calc": null,
+              "direct_qty": null
+            },
+            {
+              "description": "Ladies Toilet Passage",
+              "nos_1": 1,
+              "operator": "x",
+              "nos_2": 1,
+              "length": 2.82,
+              "breadth": null,
+              "depth": 1.05,
+              "depth_text": null,
+              "depth_calc": null,
+              "direct_qty": null
+            },
+            {
+              "description": "Ladies Toilet Passage",
+              "nos_1": 1,
+              "operator": "x",
+              "nos_2": 2,
+              "length": 1.45,
+              "breadth": null,
+              "depth": 1.05,
+              "depth_text": null,
+              "depth_calc": null,
+              "direct_qty": null
+            },
+            {
+              "description": "Hall inner alround",
+              "nos_1": 1,
+              "operator": "x",
+              "nos_2": 1,
+              "length": 30.0,
+              "breadth": null,
+              "depth": 1.05,
+              "depth_text": null,
+              "depth_calc": null,
+              "direct_qty": null
+            },
+            {
+              "description": "Hall inner alround",
+              "nos_1": 1,
+              "operator": "x",
+              "nos_2": 1,
+              "length": 24.6,
+              "breadth": null,
+              "depth": 1.05,
+              "depth_text": null,
+              "depth_calc": null,
+              "direct_qty": null
+            },
+            {
+              "description": "D/F Beam in",
+              "nos_1": -4,
+              "operator": "x",
+              "nos_2": 2,
+              "length": 0.35,
+              "breadth": null,
+              "depth": 0.58,
+              "depth_text": null,
+              "depth_calc": null,
+              "direct_qty": null
+            },
+            {
+              "description": "D/F Beam in",
+              "nos_1": -1,
+              "operator": "x",
+              "nos_2": 1,
+              "length": 0.35,
+              "breadth": null,
+              "depth": 0.58,
+              "depth_text": null,
+              "depth_calc": null,
+              "direct_qty": null
+            }
+          ]
+        },
+        {
+          "page_name": "Page 6",
+          "measurements": [
+            {
+              "description": "D/F Glazed Ventilator",
+              "nos_1": -1,
+              "operator": "x",
+              "nos_2": 8,
+              "length": 1.2,
+              "breadth": null,
+              "depth": 0.53,
+              "depth_text": null,
+              "depth_calc": null,
+              "direct_qty": null
+            },
+            {
+              "description": "Reception & Registration inner",
+              "nos_1": 1,
+              "operator": "x",
+              "nos_2": 1,
+              "length": 3.65,
+              "breadth": null,
+              "depth": 1.02,
+              "depth_text": null,
+              "depth_calc": null,
+              "direct_qty": null
+            },
+            {
+              "description": "Gents Toilet inner alround",
+              "nos_1": 1,
+              "operator": "x",
+              "nos_2": 1,
+              "length": 23.9,
+              "breadth": null,
+              "depth": 1.22,
+              "depth_text": null,
+              "depth_calc": null,
+              "direct_qty": null
+            },
+            {
+              "description": "D/F Ventilator (outer)",
+              "nos_1": -1,
+              "operator": "x",
+              "nos_2": 1,
+              "length": 2.82,
+              "breadth": null,
+              "depth": 0.53,
+              "depth_text": null,
+              "depth_calc": null,
+              "direct_qty": null
+            },
+            {
+              "description": "D/F Ventilator (outer)",
+              "nos_1": -1,
+              "operator": "x",
+              "nos_2": 1,
+              "length": 5.2,
+              "breadth": null,
+              "depth": 0.53,
+              "depth_text": null,
+              "depth_calc": null,
+              "direct_qty": null
+            },
+            {
+              "description": "D/F Ventilator (inner)",
+              "nos_1": -1,
+              "operator": "x",
+              "nos_2": 6,
+              "length": 1.2,
+              "breadth": null,
+              "depth": 0.53,
+              "depth_text": null,
+              "depth_calc": null,
+              "direct_qty": null
+            },
+            {
+              "description": "D/F Column in",
+              "nos_1": -1,
+              "operator": "x",
+              "nos_2": 2,
+              "length": 0.35,
+              "breadth": null,
+              "depth": 0.58,
+              "depth_text": null,
+              "depth_calc": null,
+              "direct_qty": null
+            },
+            {
+              "description": "D/F Door",
+              "nos_1": -1,
+              "operator": "x",
+              "nos_2": 1,
+              "length": 0.95,
+              "breadth": null,
+              "depth": 0.3,
+              "depth_text": null,
+              "depth_calc": null,
+              "direct_qty": null
+            }
+          ]
+        },
+        {
+          "page_name": "Page 7",
+          "measurements": [
+            {
+              "description": "Add Jambs - Ventilator (outer)",
+              "nos_1": 1,
+              "operator": "x",
+              "nos_2": 1,
+              "length": 6.7,
+              "breadth": 0.23,
+              "depth": null,
+              "depth_text": null,
+              "depth_calc": null,
+              "direct_qty": null
+            },
+            {
+              "description": "Add Jambs - Ventilator (outer)",
+              "nos_1": 1,
+              "operator": "x",
+              "nos_2": 1,
+              "length": 11.46,
+              "breadth": 0.23,
+              "depth": null,
+              "depth_text": null,
+              "depth_calc": null,
+              "direct_qty": null
+            },
+            {
+              "description": "Ventilator (inner)",
+              "nos_1": 1,
+              "operator": "x",
+              "nos_2": 6,
+              "length": 3.46,
+              "breadth": 0.2,
+              "depth": null,
+              "depth_text": null,
+              "depth_calc": null,
+              "direct_qty": null
+            },
+            {
+              "description": "Door",
+              "nos_1": 1,
+              "operator": "x",
+              "nos_2": 1,
+              "length": 1.5,
+              "breadth": 0.15,
+              "depth": null,
+              "depth_text": null,
+              "depth_calc": null,
+              "direct_qty": null
+            },
+            {
+              "description": "Add Ventilator Projection Jambs (inner Projection)",
+              "nos_1": 1,
+              "operator": "x",
+              "nos_2": 1,
+              "length": 3.52,
+              "breadth": 0.23,
+              "depth": null,
+              "depth_text": null,
+              "depth_calc": null,
+              "direct_qty": null
+            },
+            {
+              "description": "Add Ventilator Projection Jambs (inner Projection)",
+              "nos_1": 1,
+              "operator": "x",
+              "nos_2": 1,
+              "length": 4.49,
+              "breadth": 0.23,
+              "depth": null,
+              "depth_text": null,
+              "depth_calc": null,
+              "direct_qty": null
+            },
+            {
+              "description": "Add Ventilator Projection Jambs (inner Projection)",
+              "nos_1": 1,
+              "operator": "x",
+              "nos_2": 1,
+              "length": 3.47,
+              "breadth": 0.23,
+              "depth": null,
+              "depth_text": null,
+              "depth_calc": null,
+              "direct_qty": null
+            },
+            {
+              "description": "Gents Toilet Passage inner wall",
+              "nos_1": 1,
+              "operator": "x",
+              "nos_2": 1,
+              "length": 9.2,
+              "breadth": null,
+              "depth": 1.07,
+              "depth_text": null,
+              "depth_calc": null,
+              "direct_qty": null
+            },
+            {
+              "description": "Entrance Corridor w/side wall",
+              "nos_1": 1,
+              "operator": "x",
+              "nos_2": 1,
+              "length": 5.7,
+              "breadth": null,
+              "depth": 1.0,
+              "depth_text": null,
+              "depth_calc": null,
+              "direct_qty": null
+            },
+            {
+              "description": "Entrance Corridor w/side wall",
+              "nos_1": 1,
+              "operator": "x",
+              "nos_2": 1,
+              "length": 8.75,
+              "breadth": null,
+              "depth": 1.0,
+              "depth_text": null,
+              "depth_calc": null,
+              "direct_qty": null
+            }
+          ]
+        },
+        {
+          "page_name": "Page 8",
+          "measurements": [
+            {
+              "description": "Play Area South Side",
+              "nos_1": 1,
+              "operator": "x",
+              "nos_2": 1,
+              "length": 3.1,
+              "breadth": null,
+              "depth": 1.0,
+              "depth_text": null,
+              "depth_calc": null,
+              "direct_qty": null
+            },
+            {
+              "description": "Corridor E/side wall",
+              "nos_1": 1,
+              "operator": "x",
+              "nos_2": 1,
+              "length": 26.15,
+              "breadth": null,
+              "depth": 1.0,
+              "depth_text": null,
+              "depth_calc": null,
+              "direct_qty": null
+            },
+            {
+              "description": "Column Projection",
+              "nos_1": 1,
+              "operator": "x",
+              "nos_2": 2,
+              "length": 0.18,
+              "breadth": null,
+              "depth": 1.0,
+              "depth_text": null,
+              "depth_calc": null,
+              "direct_qty": null
+            },
+            {
+              "description": "Column Projection",
+              "nos_1": 4,
+              "operator": "x",
+              "nos_2": 2,
+              "length": 0.28,
+              "breadth": null,
+              "depth": 1.0,
+              "depth_text": null,
+              "depth_calc": null,
+              "direct_qty": null
+            },
+            {
+              "description": "Projection Slab",
+              "nos_1": 1,
+              "operator": "x",
+              "nos_2": 1,
+              "length": 2.6,
+              "breadth": 0.28,
+              "depth": null,
+              "depth_text": null,
+              "depth_calc": null,
+              "direct_qty": null
+            },
+            {
+              "description": "Projection Slab",
+              "nos_1": 1,
+              "operator": "x",
+              "nos_2": 1,
+              "length": 2.75,
+              "breadth": 0.28,
+              "depth": null,
+              "depth_text": null,
+              "depth_calc": null,
+              "direct_qty": null
+            },
+            {
+              "description": "Ramp 1st flight wall",
+              "nos_1": 1,
+              "operator": "x",
+              "nos_2": 1,
+              "length": 8.6,
+              "breadth": null,
+              "depth": null,
+              "depth_text": "(5.50+7.20)/2",
+              "depth_calc": "=(5.50+7.20)/2",
+              "direct_qty": null
+            },
+            {
+              "description": "Ramp 1st flight wall",
+              "nos_1": 1,
+              "operator": "x",
+              "nos_2": 1,
+              "length": 2.1,
+              "breadth": 5.5,
+              "depth": null,
+              "depth_text": null,
+              "depth_calc": null,
+              "direct_qty": null
+            },
+            {
+              "description": "D/F Glazed window",
+              "nos_1": -1,
+              "operator": "x",
+              "nos_2": 2,
+              "length": 1.2,
+              "breadth": null,
+              "depth": 1.25,
+              "depth_text": null,
+              "depth_calc": null,
+              "direct_qty": null
+            },
+            {
+              "description": "D/F Partition",
+              "nos_1": -1,
+              "operator": "x",
+              "nos_2": 1,
+              "length": 5.45,
+              "breadth": null,
+              "depth": 2.3,
+              "depth_text": null,
+              "depth_calc": null,
+              "direct_qty": null
+            }
+          ]
+        },
+        {
+          "page_name": "Page 9",
+          "measurements": [
+            {
+              "description": "D/F Weld mesh",
+              "nos_1": -1,
+              "operator": "x",
+              "nos_2": 1,
+              "length": 5.4,
+              "breadth": null,
+              "depth": 2.35,
+              "depth_text": null,
+              "depth_calc": null,
+              "direct_qty": null
+            },
+            {
+              "description": "Add Jambs - 1st Flight Aluminium Partition",
+              "nos_1": 1,
+              "operator": "x",
+              "nos_2": 1,
+              "length": 8.45,
+              "breadth": 0.27,
+              "depth": null,
+              "depth_text": null,
+              "depth_calc": null,
+              "direct_qty": null
+            },
+            {
+              "description": "Ramp waist slab sides",
+              "nos_1": 1,
+              "operator": "x",
+              "nos_2": 1,
+              "length": 8.5,
+              "breadth": null,
+              "depth": 0.23,
+              "depth_text": null,
+              "depth_calc": null,
+              "direct_qty": null
+            },
+            {
+              "description": "Beam sides",
+              "nos_1": 1,
+              "operator": "x",
+              "nos_2": 3,
+              "length": 0.32,
+              "breadth": null,
+              "depth": 0.32,
+              "depth_text": null,
+              "depth_calc": null,
+              "direct_qty": null
+            },
+            {
+              "description": "1st Floor landing wall",
+              "nos_1": 1,
+              "operator": "x",
+              "nos_2": 1,
+              "length": 1.6,
+              "breadth": null,
+              "depth": 1.28,
+              "depth_text": null,
+              "depth_calc": null,
+              "direct_qty": null
+            },
+            {
+              "description": "2nd floor landing beam",
+              "nos_1": 1,
+              "operator": "x",
+              "nos_2": 1,
+              "length": 3.25,
+              "breadth": null,
+              "depth": 0.85,
+              "depth_text": null,
+              "depth_calc": null,
+              "direct_qty": null
+            }
+          ]
+        },
+        {
+          "page_name": "Page 10",
+          "measurements": [
+            {
+              "description": "Reception & Registration Entrance Column",
+              "nos_1": 1,
+              "operator": "x",
+              "nos_2": 1,
+              "length": 1.08,
+              "breadth": null,
+              "depth": 2.35,
+              "depth_text": null,
+              "depth_calc": null,
+              "direct_qty": null
+            },
+            {
+              "description": "Occupational Therapy Hall",
+              "nos_1": 1,
+              "operator": "x",
+              "nos_2": 1,
+              "length": 9.3,
+              "breadth": 8.05,
+              "depth": null,
+              "depth_text": null,
+              "depth_calc": null,
+              "direct_qty": null
+            },
+            {
+              "description": "Beam sides",
+              "nos_1": 2,
+              "operator": "x",
+              "nos_2": 2,
+              "length": 8.05,
+              "breadth": null,
+              "depth": 0.6,
+              "depth_text": null,
+              "depth_calc": null,
+              "direct_qty": null
+            },
+            {
+              "description": "Wall inner alround",
+              "nos_1": 1,
+              "operator": "x",
+              "nos_2": 1,
+              "length": 34.7,
+              "breadth": null,
+              "depth": 1.05,
+              "depth_text": null,
+              "depth_calc": null,
+              "direct_qty": null
+            },
+            {
+              "description": "D/F Beam in",
+              "nos_1": -2,
+              "operator": "x",
+              "nos_2": 2,
+              "length": 0.35,
+              "breadth": null,
+              "depth": 0.6,
+              "depth_text": null,
+              "depth_calc": null,
+              "direct_qty": null
+            },
+            {
+              "description": "Occupational Therapy Toilet - Ceiling",
+              "nos_1": 1,
+              "operator": "x",
+              "nos_2": 1,
+              "length": 2.55,
+              "breadth": 3.1,
+              "depth": null,
+              "depth_text": null,
+              "depth_calc": null,
+              "direct_qty": null
+            },
+            {
+              "description": "Wall inner alround",
+              "nos_1": 1,
+              "operator": "x",
+              "nos_2": 1,
+              "length": 11.3,
+              "breadth": null,
+              "depth": 1.25,
+              "depth_text": null,
+              "depth_calc": null,
+              "direct_qty": null
+            },
+            {
+              "description": "D/F",
+              "nos_1": -1,
+              "operator": "x",
+              "nos_2": 1,
+              "length": 2.55,
+              "breadth": null,
+              "depth": 0.53,
+              "depth_text": null,
+              "depth_calc": null,
+              "direct_qty": null
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sl_no": 2,
+      "title": "Enamel Painting (Painting iron work)",
+      "specification": "Painting two coats with Ready Mixed Enamel Paint over the old wood works of approved quality and colour without priming coat  including the cost all materials etc.,complete, in all floors.",
+      "pages": [
+        {
+          "page_name": "Page 11",
+          "measurements": [
+            {
+              "description": "Ladies Toilet Door",
+              "nos_1": 1,
+              "operator": "x",
+              "nos_2": 2,
+              "length": 0.72,
+              "breadth": null,
+              "depth": 2.07,
+              "depth_text": null,
+              "depth_calc": null,
+              "direct_qty": null
+            },
+            {
+              "description": "Toilet Entrance Door",
+              "nos_1": 1,
+              "operator": "x",
+              "nos_2": 1,
+              "length": 0.95,
+              "breadth": null,
+              "depth": 2.4,
+              "depth_text": null,
+              "depth_calc": null,
+              "direct_qty": null
+            },
+            {
+              "description": "Toilet Passage Door",
+              "nos_1": 1,
+              "operator": "x",
+              "nos_2": 1,
+              "length": 0.95,
+              "breadth": null,
+              "depth": 2.4,
+              "depth_text": null,
+              "depth_calc": null,
+              "direct_qty": null
+            },
+            {
+              "description": "Gents Toilet",
+              "nos_1": 1,
+              "operator": "x",
+              "nos_2": 4,
+              "length": 0.7,
+              "breadth": null,
+              "depth": 2.05,
+              "depth_text": null,
+              "depth_calc": null,
+              "direct_qty": null
+            },
+            {
+              "description": "Gents Toilet Passage",
+              "nos_1": 1,
+              "operator": "x",
+              "nos_2": 1,
+              "length": 1.45,
+              "breadth": null,
+              "depth": 1.48,
+              "depth_text": null,
+              "depth_calc": null,
+              "direct_qty": null
+            },
+            {
+              "description": "Gents Toilet Passage",
+              "nos_1": 1,
+              "operator": "x",
+              "nos_2": 1,
+              "length": 0.75,
+              "breadth": null,
+              "depth": 1.48,
+              "depth_text": null,
+              "depth_calc": null,
+              "direct_qty": null
+            },
+            {
+              "description": "Occupational Therapy Toilet",
+              "nos_1": 1,
+              "operator": "x",
+              "nos_2": 2,
+              "length": 0.72,
+              "breadth": null,
+              "depth": 2.05,
+              "depth_text": null,
+              "depth_calc": null,
+              "direct_qty": null
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sl_no": 3,
+      "title": "Painting wood work (Wooden window)",
+      "specification": "Painting wood work (Wooden window)",
+      "pages": [
+        {
+          "page_name": "Page 12",
+          "measurements": [
+            {
+              "description": "Wooden window",
+              "nos_1": 1,
+              "operator": "x",
+              "nos_2": 3,
+              "length": 1.82,
+              "breadth": null,
+              "depth": 1.53,
+              "depth_text": null,
+              "depth_calc": null,
+              "direct_qty": null
+            },
+            {
+              "description": "Gents Toilet Passage Door",
+              "nos_1": 1,
+              "operator": "x",
+              "nos_2": 2,
+              "length": 1.0,
+              "breadth": null,
+              "depth": 2.43,
+              "depth_text": null,
+              "depth_calc": null,
+              "direct_qty": null
+            },
+            {
+              "description": "Occupational Therapy Room window",
+              "nos_1": 1,
+              "operator": "x",
+              "nos_2": 5,
+              "length": 1.5,
+              "breadth": null,
+              "depth": 1.5,
+              "depth_text": null,
+              "depth_calc": null,
+              "direct_qty": null
+            }
+          ]
+        },
+        {
+          "page_name": "Page 13",
+          "measurements": [
+            {
+              "description": "Painting old wood work - Occupational Therapy Door",
+              "nos_1": 1,
+              "operator": "x",
+              "nos_2": 1,
+              "length": 1.2,
+              "breadth": null,
+              "depth": 2.45,
+              "depth_text": null,
+              "depth_calc": null,
+              "direct_qty": null
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sl_no": 4,
+      "title": "Ladies Toilet Passage glazed window",
+      "specification": "Ladies Toilet Passage glazed window",
+      "pages": [
+        {
+          "page_name": "Page 14",
+          "measurements": [
+            {
+              "description": "Ladies Toilet Passage glazed window",
+              "nos_1": 1,
+              "operator": "x",
+              "nos_2": 1,
+              "length": 2.8,
+              "breadth": null,
+              "depth": 1.5,
+              "depth_text": null,
+              "depth_calc": null,
+              "direct_qty": null
+            },
+            {
+              "description": "Painting two coats (Emulsion)",
+              "nos_1": 1,
+              "operator": "x",
+              "nos_2": 1,
+              "length": 4.85,
+              "breadth": 4.65,
+              "depth": null,
+              "depth_text": null,
+              "depth_calc": null,
+              "direct_qty": null
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sl_no": 5,
+      "title": "Aluminium Door - Operation Theatre",
+      "specification": "Aluminium Door - Operation Theatre",
+      "pages": [
+        {
+          "page_name": null,
+          "measurements": [
+            {
+              "description": "Aluminium Door - Operation Theatre",
+              "nos_1": 1,
+              "operator": "x",
+              "nos_2": 1,
+              "length": 1.2,
+              "breadth": null,
+              "depth": 2.0,
+              "depth_text": null,
+              "depth_calc": null,
+              "direct_qty": null
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sl_no": 6,
+      "title": "Tactile tiles",
+      "specification": "Paving the floor with Tactile Paver Type of New Tek BT Yellow Colour Ceramic Tiles of size 305 x 305 x 15mm for Vision Impairment Person in all floors over a base layer of cement mortar 1:3 (one cement and three sand ) 20mm thick laid in-situ and pointed with same coloured cement ",
+      "pages": [
+        {
+          "page_name": "Page 15",
+          "measurements": [
+            {
+              "description": "Gents Toilet Passage to Center Pathway",
+              "nos_1": 1,
+              "operator": "x",
+              "nos_2": 1,
+              "length": 0.9,
+              "breadth": 0.3,
+              "depth": null,
+              "depth_text": null,
+              "depth_calc": null,
+              "direct_qty": null
+            },
+            {
+              "description": "Gents Toilet Passage to Center Pathway",
+              "nos_1": 1,
+              "operator": "x",
+              "nos_2": 1,
+              "length": 1.83,
+              "breadth": 0.3,
+              "depth": null,
+              "depth_text": null,
+              "depth_calc": null,
+              "direct_qty": null
+            },
+            {
+              "description": "Gents Toilet Passage to Center Pathway",
+              "nos_1": 1,
+              "operator": "x",
+              "nos_2": 1,
+              "length": 4.95,
+              "breadth": 0.3,
+              "depth": null,
+              "depth_text": null,
+              "depth_calc": null,
+              "direct_qty": null
+            },
+            {
+              "description": "Pathway In",
+              "nos_1": 1,
+              "operator": "x",
+              "nos_2": 1,
+              "length": 1.37,
+              "breadth": 0.6,
+              "depth": null,
+              "depth_text": null,
+              "depth_calc": null,
+              "direct_qty": null
+            },
+            {
+              "description": "Continue towards S/side",
+              "nos_1": 1,
+              "operator": "x",
+              "nos_2": 1,
+              "length": 0.86,
+              "breadth": 0.3,
+              "depth": null,
+              "depth_text": null,
+              "depth_calc": null,
+              "direct_qty": null
+            },
+            {
+              "description": "Continue towards S/side",
+              "nos_1": 1,
+              "operator": "x",
+              "nos_2": 1,
+              "length": 0.6,
+              "breadth": 0.6,
+              "depth": null,
+              "depth_text": null,
+              "depth_calc": null,
+              "direct_qty": null
+            },
+            {
+              "description": "Continue towards S/side",
+              "nos_1": 1,
+              "operator": "x",
+              "nos_2": 1,
+              "length": 0.6,
+              "breadth": 0.3,
+              "depth": null,
+              "depth_text": null,
+              "depth_calc": null,
+              "direct_qty": null
+            },
+            {
+              "description": "Continue towards S/side",
+              "nos_1": 1,
+              "operator": "x",
+              "nos_2": 1,
+              "length": 1.53,
+              "breadth": 0.3,
+              "depth": null,
+              "depth_text": null,
+              "depth_calc": null,
+              "direct_qty": null
+            },
+            {
+              "description": "Continue towards S/side",
+              "nos_1": 1,
+              "operator": "x",
+              "nos_2": 1,
+              "length": 0.6,
+              "breadth": 0.6,
+              "depth": null,
+              "depth_text": null,
+              "depth_calc": null,
+              "direct_qty": null
+            },
+            {
+              "description": "Continue towards S/side",
+              "nos_1": 1,
+              "operator": "x",
+              "nos_2": 1,
+              "length": 0.6,
+              "breadth": 0.3,
+              "depth": null,
+              "depth_text": null,
+              "depth_calc": null,
+              "direct_qty": null
+            },
+            {
+              "description": "Continue towards S/side",
+              "nos_1": 1,
+              "operator": "x",
+              "nos_2": 1,
+              "length": 1.1,
+              "breadth": 0.3,
+              "depth": null,
+              "depth_text": null,
+              "depth_calc": null,
+              "direct_qty": null
+            },
+            {
+              "description": "Continue towards S/side",
+              "nos_1": 1,
+              "operator": "x",
+              "nos_2": 1,
+              "length": 0.6,
+              "breadth": 0.6,
+              "depth": null,
+              "depth_text": null,
+              "depth_calc": null,
+              "direct_qty": null
+            },
+            {
+              "description": "Continue towards S/side",
+              "nos_1": 1,
+              "operator": "x",
+              "nos_2": 1,
+              "length": 0.6,
+              "breadth": 0.3,
+              "depth": null,
+              "depth_text": null,
+              "depth_calc": null,
+              "direct_qty": null
+            }
+          ]
+        },
+        {
+          "page_name": "Page 16",
+          "measurements": [
+            {
+              "description": "Continue",
+              "nos_1": 1,
+              "operator": "x",
+              "nos_2": 1,
+              "length": 3.7,
+              "breadth": 0.3,
+              "depth": null,
+              "depth_text": null,
+              "depth_calc": null,
+              "direct_qty": null
+            },
+            {
+              "description": "Continue",
+              "nos_1": 1,
+              "operator": "x",
+              "nos_2": 1,
+              "length": 0.6,
+              "breadth": 0.6,
+              "depth": null,
+              "depth_text": null,
+              "depth_calc": null,
+              "direct_qty": null
+            },
+            {
+              "description": "Continue",
+              "nos_1": 1,
+              "operator": "x",
+              "nos_2": 1,
+              "length": 0.6,
+              "breadth": 0.3,
+              "depth": null,
+              "depth_text": null,
+              "depth_calc": null,
+              "direct_qty": null
+            },
+            {
+              "description": "Continue",
+              "nos_1": 1,
+              "operator": "x",
+              "nos_2": 1,
+              "length": 2.45,
+              "breadth": 0.3,
+              "depth": null,
+              "depth_text": null,
+              "depth_calc": null,
+              "direct_qty": null
+            },
+            {
+              "description": "Continue",
+              "nos_1": 1,
+              "operator": "x",
+              "nos_2": 1,
+              "length": 0.6,
+              "breadth": 0.6,
+              "depth": null,
+              "depth_text": null,
+              "depth_calc": null,
+              "direct_qty": null
+            },
+            {
+              "description": "Continue",
+              "nos_1": 1,
+              "operator": "x",
+              "nos_2": 1,
+              "length": 0.6,
+              "breadth": 0.3,
+              "depth": null,
+              "depth_text": null,
+              "depth_calc": null,
+              "direct_qty": null
+            },
+            {
+              "description": "Continue",
+              "nos_1": 1,
+              "operator": "x",
+              "nos_2": 1,
+              "length": 0.6,
+              "breadth": 0.3,
+              "depth": null,
+              "depth_text": null,
+              "depth_calc": null,
+              "direct_qty": null
+            },
+            {
+              "description": "Continue",
+              "nos_1": 1,
+              "operator": "x",
+              "nos_2": 1,
+              "length": 1.1,
+              "breadth": 0.6,
+              "depth": null,
+              "depth_text": null,
+              "depth_calc": null,
+              "direct_qty": null
+            },
+            {
+              "description": "Continue",
+              "nos_1": 1,
+              "operator": "x",
+              "nos_2": 1,
+              "length": 0.6,
+              "breadth": 0.3,
+              "depth": null,
+              "depth_text": null,
+              "depth_calc": null,
+              "direct_qty": null
+            },
+            {
+              "description": "Continue",
+              "nos_1": 1,
+              "operator": "x",
+              "nos_2": 1,
+              "length": 0.7,
+              "breadth": 0.3,
+              "depth": null,
+              "depth_text": null,
+              "depth_calc": null,
+              "direct_qty": null
+            },
+            {
+              "description": "Continue",
+              "nos_1": 1,
+              "operator": "x",
+              "nos_2": 1,
+              "length": 0.6,
+              "breadth": 0.6,
+              "depth": null,
+              "depth_text": null,
+              "depth_calc": null,
+              "direct_qty": null
+            },
+            {
+              "description": "Continue",
+              "nos_1": 1,
+              "operator": "x",
+              "nos_2": 1,
+              "length": 0.6,
+              "breadth": 0.3,
+              "depth": null,
+              "depth_text": null,
+              "depth_calc": null,
+              "direct_qty": null
+            },
+            {
+              "description": "Ladies Toilet Pathway",
+              "nos_1": 1,
+              "operator": "x",
+              "nos_2": 1,
+              "length": 3.7,
+              "breadth": 0.3,
+              "depth": null,
+              "depth_text": null,
+              "depth_calc": null,
+              "direct_qty": null
+            },
+            {
+              "description": "Ladies Toilet Pathway",
+              "nos_1": 1,
+              "operator": "x",
+              "nos_2": 1,
+              "length": 0.9,
+              "breadth": 0.3,
+              "depth": null,
+              "depth_text": null,
+              "depth_calc": null,
+              "direct_qty": null
+            }
+          ]
+        },
+        {
+          "page_name": "Page 17",
+          "measurements": [
+            {
+              "description": "Center Pathway In to main Door (Lift near)",
+              "nos_1": 1,
+              "operator": "x",
+              "nos_2": 1,
+              "length": 6.05,
+              "breadth": 0.3,
+              "depth": null,
+              "depth_text": null,
+              "depth_calc": null,
+              "direct_qty": null
+            },
+            {
+              "description": "From Occupational Therapy room to Corridor",
+              "nos_1": 1,
+              "operator": "x",
+              "nos_2": 1,
+              "length": 0.42,
+              "breadth": 0.3,
+              "depth": null,
+              "depth_text": null,
+              "depth_calc": null,
+              "direct_qty": null
+            },
+            {
+              "description": "From Occupational Therapy room to Corridor",
+              "nos_1": 1,
+              "operator": "x",
+              "nos_2": 1,
+              "length": 0.6,
+              "breadth": 0.6,
+              "depth": null,
+              "depth_text": null,
+              "depth_calc": null,
+              "direct_qty": null
+            },
+            {
+              "description": "From Occupational Therapy room to Corridor",
+              "nos_1": 1,
+              "operator": "x",
+              "nos_2": 1,
+              "length": 0.8,
+              "breadth": 0.3,
+              "depth": null,
+              "depth_text": null,
+              "depth_calc": null,
+              "direct_qty": null
+            },
+            {
+              "description": "From Occupational Therapy room to Corridor",
+              "nos_1": 1,
+              "operator": "x",
+              "nos_2": 1,
+              "length": 3.15,
+              "breadth": 0.3,
+              "depth": null,
+              "depth_text": null,
+              "depth_calc": null,
+              "direct_qty": null
+            },
+            {
+              "description": "From Occupational Therapy room to Corridor",
+              "nos_1": 1,
+              "operator": "x",
+              "nos_2": 1,
+              "length": 0.6,
+              "breadth": 0.6,
+              "depth": null,
+              "depth_text": null,
+              "depth_calc": null,
+              "direct_qty": null
+            },
+            {
+              "description": "From Occupational Therapy room to Corridor",
+              "nos_1": 1,
+              "operator": "x",
+              "nos_2": 1,
+              "length": 1.5,
+              "breadth": 0.3,
+              "depth": null,
+              "depth_text": null,
+              "depth_calc": null,
+              "direct_qty": null
+            },
+            {
+              "description": "Corridor From S/side to N/side",
+              "nos_1": 1,
+              "operator": "x",
+              "nos_2": 1,
+              "length": 4.95,
+              "breadth": 0.3,
+              "depth": null,
+              "depth_text": null,
+              "depth_calc": null,
+              "direct_qty": null
+            },
+            {
+              "description": "Corridor From S/side to N/side",
+              "nos_1": 1,
+              "operator": "x",
+              "nos_2": 1,
+              "length": 0.6,
+              "breadth": 0.6,
+              "depth": null,
+              "depth_text": null,
+              "depth_calc": null,
+              "direct_qty": null
+            },
+            {
+              "description": "Corridor From S/side to N/side",
+              "nos_1": 1,
+              "operator": "x",
+              "nos_2": 1,
+              "length": 1.2,
+              "breadth": 0.3,
+              "depth": null,
+              "depth_text": null,
+              "depth_calc": null,
+              "direct_qty": null
+            },
+            {
+              "description": "Corridor From S/side to N/side",
+              "nos_1": 1,
+              "operator": "x",
+              "nos_2": 1,
+              "length": 4.15,
+              "breadth": 0.3,
+              "depth": null,
+              "depth_text": null,
+              "depth_calc": null,
+              "direct_qty": null
+            },
+            {
+              "description": "Corridor From S/side to N/side",
+              "nos_1": 1,
+              "operator": "x",
+              "nos_2": 1,
+              "length": 0.6,
+              "breadth": 0.6,
+              "depth": null,
+              "depth_text": null,
+              "depth_calc": null,
+              "direct_qty": null
+            }
+          ]
+        },
+        {
+          "page_name": "Page 18",
+          "measurements": [
+            {
+              "description": "Ramp Approach",
+              "nos_1": 1,
+              "operator": "x",
+              "nos_2": 1,
+              "length": 1.0,
+              "breadth": 0.3,
+              "depth": null,
+              "depth_text": null,
+              "depth_calc": null,
+              "direct_qty": null
+            },
+            {
+              "description": "Ramp Approach",
+              "nos_1": 1,
+              "operator": "x",
+              "nos_2": 1,
+              "length": 1.45,
+              "breadth": 0.3,
+              "depth": null,
+              "depth_text": null,
+              "depth_calc": null,
+              "direct_qty": null
+            },
+            {
+              "description": "Continue towards to Lift",
+              "nos_1": 1,
+              "operator": "x",
+              "nos_2": 1,
+              "length": 0.6,
+              "breadth": 0.3,
+              "depth": null,
+              "depth_text": null,
+              "depth_calc": null,
+              "direct_qty": null
+            },
+            {
+              "description": "Continue towards to Lift",
+              "nos_1": 1,
+              "operator": "x",
+              "nos_2": 1,
+              "length": 0.6,
+              "breadth": 0.6,
+              "depth": null,
+              "depth_text": null,
+              "depth_calc": null,
+              "direct_qty": null
+            },
+            {
+              "description": "Continue towards to Lift",
+              "nos_1": 1,
+              "operator": "x",
+              "nos_2": 1,
+              "length": 1.0,
+              "breadth": 0.3,
+              "depth": null,
+              "depth_text": null,
+              "depth_calc": null,
+              "direct_qty": null
+            },
+            {
+              "description": "Continue towards to Lift",
+              "nos_1": 1,
+              "operator": "x",
+              "nos_2": 1,
+              "length": 1.7,
+              "breadth": 0.3,
+              "depth": null,
+              "depth_text": null,
+              "depth_calc": null,
+              "direct_qty": null
+            },
+            {
+              "description": "Continue towards to Lift",
+              "nos_1": 1,
+              "operator": "x",
+              "nos_2": 1,
+              "length": 0.6,
+              "breadth": 0.6,
+              "depth": null,
+              "depth_text": null,
+              "depth_calc": null,
+              "direct_qty": null
+            },
+            {
+              "description": "Continue towards to Lift",
+              "nos_1": 1,
+              "operator": "x",
+              "nos_2": 1,
+              "length": 1.0,
+              "breadth": 0.3,
+              "depth": null,
+              "depth_text": null,
+              "depth_calc": null,
+              "direct_qty": null
+            },
+            {
+              "description": "Continue towards to Lift",
+              "nos_1": 1,
+              "operator": "x",
+              "nos_2": 1,
+              "length": 3.15,
+              "breadth": 0.3,
+              "depth": null,
+              "depth_text": null,
+              "depth_calc": null,
+              "direct_qty": null
+            },
+            {
+              "description": "Lift Approach",
+              "nos_1": 1,
+              "operator": "x",
+              "nos_2": 1,
+              "length": 1.15,
+              "breadth": 0.3,
+              "depth": null,
+              "depth_text": null,
+              "depth_calc": null,
+              "direct_qty": null
+            },
+            {
+              "description": "Lift Approach",
+              "nos_1": 1,
+              "operator": "x",
+              "nos_2": 1,
+              "length": 1.0,
+              "breadth": 0.3,
+              "depth": null,
+              "depth_text": null,
+              "depth_calc": null,
+              "direct_qty": null
+            },
+            {
+              "description": "Lift room front to staircase",
+              "nos_1": 1,
+              "operator": "x",
+              "nos_2": 1,
+              "length": 3.05,
+              "breadth": 0.3,
+              "depth": null,
+              "depth_text": null,
+              "depth_calc": null,
+              "direct_qty": null
+            },
+            {
+              "description": "Lift room front to staircase",
+              "nos_1": 1,
+              "operator": "x",
+              "nos_2": 1,
+              "length": 0.6,
+              "breadth": 0.6,
+              "depth": null,
+              "depth_text": null,
+              "depth_calc": null,
+              "direct_qty": null
+            },
+            {
+              "description": "Lift room front to staircase",
+              "nos_1": 1,
+              "operator": "x",
+              "nos_2": 1,
+              "length": 1.2,
+              "breadth": 0.3,
+              "depth": null,
+              "depth_text": null,
+              "depth_calc": null,
+              "direct_qty": null
+            },
+            {
+              "description": "Lift room front to staircase",
+              "nos_1": 1,
+              "operator": "x",
+              "nos_2": 1,
+              "length": 1.3,
+              "breadth": 0.3,
+              "depth": null,
+              "depth_text": null,
+              "depth_calc": null,
+              "direct_qty": null
+            }
+          ]
+        },
+        {
+          "page_name": "Page 19",
+          "measurements": [
+            {
+              "description": "Ground floor N/side Entrance to Continue",
+              "nos_1": 1,
+              "operator": "x",
+              "nos_2": 1,
+              "length": 1.8,
+              "breadth": 0.9,
+              "depth": null,
+              "depth_text": null,
+              "depth_calc": null,
+              "direct_qty": null
+            },
+            {
+              "description": "Ground floor N/side Entrance to Continue",
+              "nos_1": 1,
+              "operator": "x",
+              "nos_2": 1,
+              "length": 4.7,
+              "breadth": 0.3,
+              "depth": null,
+              "depth_text": null,
+              "depth_calc": null,
+              "direct_qty": null
+            },
+            {
+              "description": "Ground floor N/side Entrance to Continue",
+              "nos_1": 1,
+              "operator": "x",
+              "nos_2": 1,
+              "length": 0.6,
+              "breadth": 0.6,
+              "depth": null,
+              "depth_text": null,
+              "depth_calc": null,
+              "direct_qty": null
+            },
+            {
+              "description": "Continue up to Staircase & Lift room",
+              "nos_1": 1,
+              "operator": "x",
+              "nos_2": 1,
+              "length": 13.7,
+              "breadth": 0.3,
+              "depth": null,
+              "depth_text": null,
+              "depth_calc": null,
+              "direct_qty": null
+            },
+            {
+              "description": "Continue up to Staircase & Lift room",
+              "nos_1": 1,
+              "operator": "x",
+              "nos_2": 1,
+              "length": 0.6,
+              "breadth": 0.6,
+              "depth": null,
+              "depth_text": null,
+              "depth_calc": null,
+              "direct_qty": null
+            },
+            {
+              "description": "Staircase Approach",
+              "nos_1": 1,
+              "operator": "x",
+              "nos_2": 1,
+              "length": 0.9,
+              "breadth": 0.3,
+              "depth": null,
+              "depth_text": null,
+              "depth_calc": null,
+              "direct_qty": null
+            },
+            {
+              "description": "Staircase Approach",
+              "nos_1": 1,
+              "operator": "x",
+              "nos_2": 1,
+              "length": 1.3,
+              "breadth": 0.3,
+              "depth": null,
+              "depth_text": null,
+              "depth_calc": null,
+              "direct_qty": null
+            },
+            {
+              "description": "Lift Approach",
+              "nos_1": 1,
+              "operator": "x",
+              "nos_2": 1,
+              "length": 1.3,
+              "breadth": 0.3,
+              "depth": null,
+              "depth_text": null,
+              "depth_calc": null,
+              "direct_qty": null
+            },
+            {
+              "description": "Lift Approach",
+              "nos_1": 1,
+              "operator": "x",
+              "nos_2": 1,
+              "length": 0.6,
+              "breadth": 0.6,
+              "depth": null,
+              "depth_text": null,
+              "depth_calc": null,
+              "direct_qty": null
+            },
+            {
+              "description": "Lift Approach",
+              "nos_1": 1,
+              "operator": "x",
+              "nos_2": 2,
+              "length": 1.0,
+              "breadth": 0.3,
+              "depth": null,
+              "depth_text": null,
+              "depth_calc": null,
+              "direct_qty": null
+            }
+          ]
+        },
+        {
+          "page_name": "Page 20",
+          "measurements": [
+            {
+              "description": "Lift room to Continue up to Ramp",
+              "nos_1": 1,
+              "operator": "x",
+              "nos_2": 1,
+              "length": 5.0,
+              "breadth": 0.3,
+              "depth": null,
+              "depth_text": null,
+              "depth_calc": null,
+              "direct_qty": null
+            },
+            {
+              "description": "Lift room to Continue up to Ramp",
+              "nos_1": 1,
+              "operator": "x",
+              "nos_2": 1,
+              "length": 0.6,
+              "breadth": 0.6,
+              "depth": null,
+              "depth_text": null,
+              "depth_calc": null,
+              "direct_qty": null
+            },
+            {
+              "description": "Lift room to Continue up to Ramp",
+              "nos_1": 1,
+              "operator": "x",
+              "nos_2": 1,
+              "length": 0.7,
+              "breadth": 0.3,
+              "depth": null,
+              "depth_text": null,
+              "depth_calc": null,
+              "direct_qty": null
+            },
+            {
+              "description": "Lift room to Continue up to Ramp",
+              "nos_1": 1,
+              "operator": "x",
+              "nos_2": 1,
+              "length": 1.55,
+              "breadth": 0.3,
+              "depth": null,
+              "depth_text": null,
+              "depth_calc": null,
+              "direct_qty": null
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sl_no": 7,
+      "title": "UPVC Door (MO Room)",
+      "specification": "Providing and fixing casement doors fabricated from unplasticized polyvinyl chloride (uPVC) sections Profiles:\nThe profiles should be three chamber system which provides high insulation properties with outer frame 60mm x 55mm with an outer wall thickness of 2.4mm. The window unit should be designed with all corner joints mitred and fusion welded. Windows should be steel reinforced with 25 x 24 x 25mm steel reinforcement with a thickness of 1mm to have dimensional stability. The sash should be of 60 x 102mm. The mullion should be of 60 x 74mm. The profiles should have co-extruded seals.Hardware: All the hardware like friction stays, handles should be screwed with self tapping screws. The handles, locks should be designed so that they cannot be released from outside.Glazing: The window system should be glazed with 5mm plain float glass / 6mm bison lam. Installation: The profiles should be cut to length and welded 45 degrees. The window should be designed such that the water drainage does not pass through the reinforcement chamber. The window system should be fixed directly to the plastered brick wall using self expanding nylon plug and driving ms electroplated screws into plug\n1.00 sqm As per PWD SOR Page No 70",
+      "pages": [
+        {
+          "page_name": "Page 21",
+          "measurements": [
+            {
+              "description": "UPVC Door (MO Room)",
+              "nos_1": 1,
+              "operator": "x",
+              "nos_2": 1,
+              "length": 0.98,
+              "breadth": null,
+              "depth": 2.4,
+              "depth_text": null,
+              "depth_calc": null,
+              "direct_qty": null
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sl_no": 8,
+      "title": "UPVC window",
+      "specification": "UPVC Window Specification: Supplying and fixing UPVC (Un-Plasticized Polyvinyl Chloride) Windows of casement type (open) from the profile the size of outer frame 60mm x 58mm and shutter profile are reinforcement with GI/1mm 125GSM and 100% corrosion free, the profiles are multi chambered sections with wall thick of 2mm. The EPDM rubber (black colour) covered with over all the edges of frame and shutter the shutter will be provided with Espag multi power point locks and also it operates as handle. The corners and joints should be welded and cleaned. Radiations free pin headed plain or brown colour glass 4mm thick should be provided to the shutter and it should not allow leakage of water even at most ranging storms and should have key lockable action, security protective hinges, strong locking systems and as per size for arresting noise and energy loss. The connecting mechanism between sash and outer frame that enables opening of the window. The window should be fixed to the wall with 100% packing with screws and silicon packing all round the frames. The window should be got approved from the Executive Engineer before use on work",
+      "pages": [
+        {
+          "page_name": null,
+          "measurements": [
+            {
+              "description": "UPVC window - Scan room",
+              "nos_1": 1,
+              "operator": "x",
+              "nos_2": 2,
+              "length": 1.5,
+              "breadth": null,
+              "depth": 1.5,
+              "depth_text": null,
+              "depth_calc": null,
+              "direct_qty": null
+            },
+            {
+              "description": "Ground floor N-E Side Hall",
+              "nos_1": 1,
+              "operator": "x",
+              "nos_2": 3,
+              "length": 1.2,
+              "breadth": null,
+              "depth": 1.5,
+              "depth_text": null,
+              "depth_calc": null,
+              "direct_qty": null
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sl_no": 9,
+      "title": "Galvalume Sheet",
+      "specification": "Fabricating supplying and fixing of pre painted galvanium colour sheets with the following specification. The materials should be of PPGI tile profile with a red colour or any other approved design 0.47 mm thick 24 guage having width 1050 mm. The sheet should be G.I.base pre painted hot dipped galvanized iron sheet and to be fixed with shelf tapping screws,plastic washer.The washer and screws to be fixed by using minute power machine drilled with out damaging the sheets paint coating to be regular modified polyster coat with zinc coating of Z 120 GSM paint thickness the finish should be terra cotta finish like malabar mangalore tiles finish optional matt finish. The sheet to be fixed with making suitable corrugated,cutting the sheet in to the required size and making ornamental designs as per the site condition and as directed by the departmental officers.",
+      "pages": [
+        {
+          "page_name": "Page 22",
+          "measurements": [
+            {
+              "description": "Galvalume Sheet",
+              "nos_1": 1,
+              "operator": "x",
+              "nos_2": 1,
+              "length": 9.55,
+              "breadth": 5.6,
+              "depth": null,
+              "depth_text": null,
+              "depth_calc": null,
+              "direct_qty": null
+            },
+            {
+              "description": "Side Cladding",
+              "nos_1": 1,
+              "operator": "x",
+              "nos_2": 1,
+              "length": 5.5,
+              "breadth": null,
+              "depth": null,
+              "depth_text": "(1.75+1.35)/2",
+              "depth_calc": "=(1.75+1.35)/2",
+              "direct_qty": null
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sl_no": 10,
+      "title": "Trusses and L-angles",
+      "specification": "Trusses and L-angles",
+      "pages": [
+        {
+          "page_name": "Page 23",
+          "measurements": [
+            {
+              "description": "Vertical Pole - 100mm MS Round Pipe",
+              "nos_1": 1,
+              "operator": "x",
+              "nos_2": 1,
+              "length": 2.9,
+              "breadth": null,
+              "depth": null,
+              "depth_text": null,
+              "depth_calc": null,
+              "direct_qty": null
+            },
+            {
+              "description": "Galvalume Sheet Truss - Longer Span (4\" x 2\")",
+              "nos_1": 1,
+              "operator": "x",
+              "nos_2": 7,
+              "length": 9.3,
+              "breadth": null,
+              "depth": null,
+              "depth_text": null,
+              "depth_calc": null,
+              "direct_qty": null
+            },
+            {
+              "description": "Shorter Span (4\" x 2\")",
+              "nos_1": 1,
+              "operator": "x",
+              "nos_2": 4,
+              "length": 4.9,
+              "breadth": null,
+              "depth": null,
+              "depth_text": null,
+              "depth_calc": null,
+              "direct_qty": null
+            },
+            {
+              "description": "Shorter Span (1 1/2\" x 1 1/2\")",
+              "nos_1": 1,
+              "operator": "x",
+              "nos_2": 4,
+              "length": 4.2,
+              "breadth": null,
+              "depth": null,
+              "depth_text": null,
+              "depth_calc": null,
+              "direct_qty": null
+            },
+            {
+              "description": "Shorter Span truss vertical pipe (1 1/2\" x 1 1/2\")",
+              "nos_1": 4,
+              "operator": "x",
+              "nos_2": 6,
+              "length": 0.15,
+              "breadth": null,
+              "depth": null,
+              "depth_text": null,
+              "depth_calc": null,
+              "direct_qty": null
+            },
+            {
+              "description": "Longer span vertical pipe (1 1/2\" x 1 1/2\")",
+              "nos_1": 1,
+              "operator": "x",
+              "nos_2": 17,
+              "length": 0.15,
+              "breadth": null,
+              "depth": null,
+              "depth_text": null,
+              "depth_calc": null,
+              "direct_qty": null
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sl_no": 11,
+      "title": "36W LED Street Light fitting - AEE Qtrs",
+      "specification": "36W LED Street Light fitting - AEE Qtrs",
+      "pages": [
+        {
+          "page_name": "Page 24",
+          "measurements": [
+            {
+              "description": "36W LED Street Light fitting - AEE Qtrs",
+              "nos_1": 1,
+              "operator": null,
+              "nos_2": null,
+              "length": null,
+              "breadth": null,
+              "depth": null,
+              "depth_text": null,
+              "depth_calc": null,
+              "direct_qty": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sl_no": 12,
+      "title": "45W LED Street Light fitting - Hospital entrance",
+      "specification": "45W LED Street Light fitting - Hospital entrance",
+      "pages": [
+        {
+          "page_name": null,
+          "measurements": [
+            {
+              "description": "45W LED Street Light fitting - Hospital entrance",
+              "nos_1": 1,
+              "operator": null,
+              "nos_2": null,
+              "length": null,
+              "breadth": null,
+              "depth": null,
+              "depth_text": null,
+              "depth_calc": null,
+              "direct_qty": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sl_no": 13,
+      "title": "Light Point - Commissioner Qtrs Campus OHT",
+      "specification": "Light Point - Commissioner Qtrs Campus OHT",
+      "pages": [
+        {
+          "page_name": null,
+          "measurements": [
+            {
+              "description": "Light Point - Commissioner Qtrs Campus OHT",
+              "nos_1": 1,
+              "operator": "x",
+              "nos_2": 5,
+              "length": null,
+              "breadth": null,
+              "depth": null,
+              "depth_text": null,
+              "depth_calc": null,
+              "direct_qty": 5
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sl_no": 14,
+      "title": "5A Plug Point",
+      "specification": "5A Plug Point",
+      "pages": [
+        {
+          "page_name": null,
+          "measurements": [
+            {
+              "description": "5A Plug Point",
+              "nos_1": 1,
+              "operator": "x",
+              "nos_2": 2,
+              "length": null,
+              "breadth": null,
+              "depth": null,
+              "depth_text": null,
+              "depth_calc": null,
+              "direct_qty": 2
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sl_no": 15,
+      "title": "24W LED Street Light fitting",
+      "specification": "24W LED Street Light fitting",
+      "pages": [
+        {
+          "page_name": null,
+          "measurements": [
+            {
+              "description": "24W LED Street Light fitting",
+              "nos_1": 1,
+              "operator": "x",
+              "nos_2": 7,
+              "length": null,
+              "breadth": null,
+              "depth": null,
+              "depth_text": null,
+              "depth_calc": null,
+              "direct_qty": 7
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
