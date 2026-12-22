@@ -247,6 +247,25 @@ def _inspect_pdf_pages_strict(raw: bytes) -> tuple[list[tuple[int, str]], list[i
     return text_pages, blank_pages, total
 
 
+def _deepseek_pdf_image_parts(raw: bytes, page_numbers: list[int]) -> list[dict[str, Any]]:
+    """Render image-only pages for Flash vision, rejecting oversized documents."""
+    import pymupdf
+    if len(page_numbers) > 30:
+        raise HTTPException(status_code=422, detail="DeepSeek Flash vision supports up to 30 scanned pages per request. Split the PDF.")
+    parts: list[dict[str, Any]] = []
+    total_bytes = 0
+    with pymupdf.open(stream=raw, filetype="pdf") as doc:
+        for page_no in page_numbers:
+            pix = doc[page_no - 1].get_pixmap(matrix=pymupdf.Matrix(1.5, 1.5), alpha=False)
+            image_bytes = pix.tobytes("jpeg", jpg_quality=80)
+            total_bytes += len(image_bytes)
+            if total_bytes > 24 * 1024 * 1024:
+                raise HTTPException(status_code=413, detail="Rendered PDF pages exceed DeepSeek vision request size. Split or compress the PDF.")
+            parts.append({"type": "text", "text": f"SOURCE PDF PAGE {page_no} IMAGE"})
+            parts.append({"type": "image_url", "image_url": {"url": "data:image/jpeg;base64," + base64.b64encode(image_bytes).decode("ascii")}})
+    return parts
+
+
 def _extract_pdf_text(raw: bytes, max_pages: int = 30) -> list[tuple[int, str]]:
     """Extract text page-by-page from a PDF using pypdf."""
     from pypdf import PdfReader
@@ -483,13 +502,13 @@ async def simple_process_endpoint(
                 detail="PDF Source + Excel Reference editing requires selecting DeepSeek or Google Gemini in Settings.",
             )
         if ai_provider == "deepseek":
-            if not pdf_pages or blank_pages:
+            if blank_pages and model_pref != "deepseek-flash":
                 sample_blanks = ", ".join(str(p) for p in blank_pages[:10])
                 raise HTTPException(
                     status_code=422,
                     detail=(
                         f"This PDF contains scanned/image-only page(s) ({sample_blanks or 'all pages'}) with no selectable text. "
-                        "Select Google Gemini in Settings for OCR/vision PDF extraction. No silent fallback performed."
+                        "Select DeepSeek Flash or Google Gemini for vision PDF extraction."
                     ),
                 )
             if not ds_key:
@@ -551,9 +570,12 @@ async def simple_process_endpoint(
             else:
                 ds_model = "deepseek-flash"
             joined_pdf = "\n\n".join(f"--- PAGE {pno} ---\n{txt}" for pno, txt in pdf_pages)
+            user_parts: list[dict[str, Any]] = [{"type": "text", "text": f"{edit_prompt}\n\nSOURCE PDF TEXT ({len(pdf_pages)} pages):\n{joined_pdf}"}]
+            if blank_pages:
+                user_parts.extend(_deepseek_pdf_image_parts(pdf_raw, blank_pages))
             payload_ds: dict[str, Any] = {
                 "model": ds_model,
-                "messages": [{"role": "user", "content": f"{edit_prompt}\n\nSOURCE PDF TEXT ({len(pdf_pages)} pages):\n{joined_pdf}"}],
+                "messages": [{"role": "user", "content": user_parts}],
                 "thinking": {"type": "enabled" if ds_model == "deepseek-v4-pro" else "disabled"},
                 "reasoning_effort": "high" if ds_model == "deepseek-v4-pro" else "none",
             }
@@ -838,6 +860,52 @@ async def simple_process_endpoint(
                     "summary_en": f"'{f0.filename}' has {len(pdf_pages)} text page(s). Add DeepSeek API Key in Settings for deep AI extraction.\n\n{preview_txt}",
                 }
 
+        if ai_provider == "deepseek":
+            if model_pref != "deepseek-flash":
+                raise HTTPException(status_code=422, detail="Select DeepSeek Flash for scanned PDF or image vision.")
+            if not ds_key:
+                raise HTTPException(status_code=503, detail="DeepSeek API Key is required for vision extraction.")
+            quota_ok, quota_msg = check_ai_quota()
+            if not quota_ok:
+                raise HTTPException(status_code=429, detail=quota_msg)
+            prompt_ds = ("Extract all civil M-Book measurement rows from every supplied image. "
+                         "Return JSON with rows containing description, nos_1, operator, nos_2, length, breadth, depth, direct_qty, source_page, confidence. "
+                         "Do not invent unclear digits. User instruction: " + (instruction or "Extract all rows"))
+            parts_ds: list[dict[str, Any]] = [{"type": "text", "text": prompt_ds}]
+            if is_pdf:
+                from pypdf import PdfReader
+                page_count = len(PdfReader(BytesIO(raw)).pages)
+                parts_ds.extend(_deepseek_pdf_image_parts(raw, list(range(1, page_count + 1))))
+            else:
+                image_mime = Image.open(BytesIO(raw)).get_format_mimetype()
+                if image_mime not in ("image/jpeg", "image/png", "image/webp", "image/gif"):
+                    raise HTTPException(status_code=415, detail="DeepSeek Flash supports JPEG, PNG, WEBP or GIF images.")
+                if len(raw) > 24 * 1024 * 1024:
+                    raise HTTPException(status_code=413, detail="Image exceeds DeepSeek vision request size.")
+                parts_ds.append({"type": "image_url", "image_url": {"url": f"data:{image_mime};base64," + base64.b64encode(raw).decode("ascii")}})
+            try:
+                async with make_async_client(timeout=120) as client:
+                    resp = await client.post("https://api.deepseek.com/chat/completions",
+                        headers={"Authorization": f"Bearer {ds_key}"},
+                        json={"model": "deepseek-flash", "messages": [{"role": "user", "content": parts_ds}], "response_format": {"type": "json_object"}, "temperature": 0})
+                resp.raise_for_status()
+                extracted = _parse_json_block(resp.json()["choices"][0]["message"]["content"])
+            except httpx.HTTPStatusError as exc:
+                record_ai_usage("deepseek", "vision_extract", ok=False, quota_exceeded=exc.response.status_code == 429)
+                raise HTTPException(status_code=502, detail=f"DeepSeek vision request failed: HTTP {exc.response.status_code}") from exc
+            except (httpx.HTTPError, ValueError, KeyError, IndexError, TypeError) as exc:
+                record_ai_usage("deepseek", "vision_extract", ok=False)
+                raise HTTPException(status_code=502, detail="DeepSeek vision response failed.") from exc
+            rows = _rows_with_source_file(extracted.get("rows") or [], f0.filename or "scan")
+            mbook_payload = {"header": {"corporation": "ERODE CITY MUNICIPAL CORPORATION", "zone": "ZONE-III", "work_name": Path(f0.filename or "Scan").stem, "sheet_title": "Extracted M-Book"},
+                "items": [{"sl_no": 1, "specification": instruction or f"Extracted from {f0.filename}", "pages": [{"page_name": "Page 1", "measurements": rows}]}]}
+            out_stream = engine.generate(mbook_payload)
+            out_name = f"MBook_Extracted_{datetime.now().strftime('%Y%m%d_%H%M%S')}.xlsx"
+            record_ai_usage("deepseek", "vision_extract", ok=True)
+            return {"status": "completed", "mode": "vision_extract", "filename": out_name,
+                "file_base64": base64.b64encode(out_stream.getvalue()).decode("ascii"), "provider": "DeepSeek (deepseek-flash)",
+                "summary_ta": f"'{f0.filename}' இலிருந்து {len(rows)} வரிகள் எடுக்கப்பட்டன.",
+                "summary_en": f"Extracted {len(rows)} row(s) from '{f0.filename}'."}
         if not gem_key:
             raise HTTPException(status_code=503, detail="Scanned PDF/Image extraction requires GEMINI_API_KEY (or DeepSeek API Key for text PDFs).")
         quota_ok, quota_msg = check_ai_quota()
