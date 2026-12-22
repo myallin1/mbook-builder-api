@@ -521,5 +521,76 @@ class MultiFileBatchAuditTests(unittest.TestCase):
         self.assertTrue(any(e["name"] == "broken.pdf" for e in bad_entries))
 
 
+    def test_batch_with_excel_pdf_and_image_deepseek(self):
+        from PIL import Image
+
+        img_bytes = BytesIO()
+        Image.new("RGB", (16, 16), (200, 210, 220)).save(img_bytes, format="JPEG")
+        files = [
+            ("files", ("e1.xlsx", _xref("Excel One", "Earthwork"), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")),
+            ("files", ("e2.xlsx", _xref("Excel Two", "Plaster"), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")),
+            ("files", ("p1.pdf", _text_pdf("PDF project data Qty 8"), "application/pdf")),
+            ("files", ("img1.jpg", img_bytes.getvalue(), "image/jpeg")),
+        ]
+        seen_image_parts = []
+
+        async def fake_post(url, **kwargs):
+            payload = kwargs.get("json") or {}
+            blob = json.dumps(payload, ensure_ascii=False)
+            content = payload.get("messages", [{}])[0].get("content", "")
+            if isinstance(content, list):
+                seen_image_parts.extend(p for p in content if isinstance(p, dict) and p.get("type") == "image_url")
+            if "SOURCE FILE: img1.jpg" in blob:
+                return _ds_response({
+                    "summary_en": "Image extracted", "summary_ta": "Image extracted",
+                    "pages_reviewed": [1], "sources_used": ["img1.jpg"],
+                    "sheets": [{
+                        "name": "Image Scan",
+                        "headers": ["Item", "Qty"],
+                        "rows": [["Steel", 12]],
+                        "row_evidence": [{"source_file": "img1.jpg", "source_page": 1}],
+                    }],
+                    "unresolved": [],
+                })
+            if "SOURCE FILE: p1.pdf" in blob:
+                return _ds_response({
+                    "summary_en": "PDF extracted", "summary_ta": "PDF extracted",
+                    "pages_reviewed": [1], "sources_used": ["p1.pdf"],
+                    "sheets": [{
+                        "name": "PDF Project",
+                        "headers": ["Item", "Qty"],
+                        "rows": [["Earthwork", 8]],
+                        "row_evidence": [{"source_file": "p1.pdf", "source_page": 1}],
+                    }],
+                    "unresolved": [],
+                })
+            raise AssertionError(f"Unexpected DeepSeek payload: {blob[:300]}")
+
+        with TestClient(server.app) as client, \
+             patch("server.httpx.AsyncClient.post", new=AsyncMock(side_effect=fake_post)), \
+             patch("server.check_ai_quota", return_value=(True, "")), \
+             patch("server.record_ai_usage"):
+            resp = client.post(
+                "/api/v1/simple-process",
+                files=files,
+                data={"instruction": "Extract every attachment"},
+                headers={"X-AI-Provider": "deepseek", "X-AI-Model": "deepseek-flash", "X-DeepSeek-Key": "sk-test"},
+            )
+        self.assertEqual(resp.status_code, 200, resp.text)
+        body = resp.json()
+        self.assertEqual(body["mode"], "multi_batch")
+        self.assertTrue(seen_image_parts, "Image attachment must be sent as vision image_url part")
+        self.assertTrue(str(seen_image_parts[0].get("image_url", {}).get("url", "")).startswith("data:image/jpeg;base64,"))
+        wb = openpyxl.load_workbook(BytesIO(base64.b64decode(body["file_base64"])), data_only=False)
+        self.assertIn("Image Scan", wb.sheetnames)
+        self.assertIn("PDF Project", wb.sheetnames)
+        self.assertTrue(any("e1" in n.lower() and "Estimate" in n for n in wb.sheetnames))
+        self.assertTrue(any("e2" in n.lower() and "Estimate" in n for n in wb.sheetnames))
+        img_meta = next(e for e in body["details"]["source_index"] if e["name"] == "img1.jpg")
+        self.assertEqual(img_meta["type"], "Image")
+        self.assertEqual(img_meta["mime"], "image/jpeg")
+        self.assertEqual(body["details"]["conflicts_count"], 0)
+
+
 if __name__ == "__main__":
     unittest.main()
