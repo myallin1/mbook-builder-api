@@ -774,8 +774,8 @@ async def simple_process_endpoint(
         raw = await _read_upload_limited(f0, 40 * 1024 * 1024, "Media file")
         is_pdf = (f0.filename or "").lower().endswith(".pdf") or f0.content_type == "application/pdf"
         if is_pdf:
-            pdf_pages = _extract_pdf_text(raw)
-            if pdf_pages and ds_key and ai_provider == "deepseek":
+            pdf_pages, blank_pages, total_pages = _inspect_pdf_pages_strict(raw)
+            if pdf_pages and not blank_pages and ds_key and ai_provider == "deepseek":
                 if model_pref == "deepseek-reasoner":
                     ds_model = "deepseek-v4-pro"
                 elif model_pref == "deepseek-chat":
@@ -784,7 +784,7 @@ async def simple_process_endpoint(
                     ds_model = model_pref
                 else:
                     ds_model = "deepseek-flash"
-                joined_pdf = "\n\n".join(f"--- PAGE {pno} ---\n{txt[:3000]}" for pno, txt in pdf_pages[:12])
+                joined_pdf = "\n\n".join(f"--- PAGE {pno} ---\n{txt}" for pno, txt in pdf_pages)
                 ds_prompt = (
                     f"Extract civil engineering M-Book / Estimate / Bill items from this PDF text. "
                     f"Return JSON with keys: summary_ta (Tamil explanation), summary_en (English explanation), "
@@ -848,7 +848,7 @@ async def simple_process_endpoint(
                     "summary_ta": parsed.get("summary_ta") or f"'{f0.filename}' PDF ({len(pdf_pages)} பக்கங்கள்) DeepSeek மூலம் ஆய்வு செய்யப்பட்டது.",
                     "summary_en": parsed.get("summary_en") or f"Analyzed '{f0.filename}' PDF ({len(pdf_pages)} page(s)) via DeepSeek.",
                 }
-            if pdf_pages and not gem_key:
+            if pdf_pages and not gem_key and ai_provider != "deepseek":
                 preview_txt = "\n".join(f"Page {p}: {t[:300]}" for p, t in pdf_pages[:4])
                 return {
                     "status": "completed",
