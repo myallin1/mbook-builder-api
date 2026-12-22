@@ -543,6 +543,7 @@ async def _run_multi_file_batch(
     from multi_file_batch import (
         MAX_BATCH_FILES,
         MAX_BATCH_PDF_PAGES,
+        build_batch_source_index,
         build_batch_workbook,
         normalize_batch_plan,
         note_sheet_plan,
@@ -595,15 +596,24 @@ async def _run_multi_file_batch(
         else:
             media_items.append({"name": name, "kind": "image", "raw": raw, "mime": (f.content_type or "").strip()})
 
+    source_index = build_batch_source_index(excel_items, media_items)
+
     plan_sheets: list[dict[str, Any]] = []
     manifest_media: list[dict[str, Any]] = []
     warnings: list[str] = []
     unresolved_all: list[dict[str, Any]] = []
+    conflicts_all: list[dict[str, Any]] = []
+    edits_all: list[dict[str, Any]] = []
+    review_map: dict[str, dict[str, set]] = {}
     summaries_en: list[str] = []
     summaries_ta: list[str] = []
     provider_label = "Built-in Multi-file Engine"
 
     if ai_provider == "builtin":
+        for entry in source_index:
+            if entry.get("type") == "PDF" and entry.get("text_page_numbers"):
+                entry["pages_reviewed"] = list(entry["text_page_numbers"])
+                entry["sources_used"] = [entry.get("name", "")]
         for item in media_items:
             if item["kind"] == "unreadable":
                 plan_sheets.append(note_sheet_plan(item["name"], "Unreadable file", item.get("reason", "Could not read file.")))
@@ -652,10 +662,19 @@ async def _run_multi_file_batch(
             f"{len(excel_items)} Excel மற்றும் {len(media_items)} PDF/படம் கோப்புகள் Local Backend மூலம் ஒரே Excel ஆக இணைக்கப்பட்டன. "
             "Excel தாள்கள் அப்படியே நகலெடுக்கப்பட்டன; PDF உரை தனித்தனி தாள்களில் சேமிக்கப்பட்டது."
         )
+        if warnings or unresolved_all or conflicts_all:
+            summary_en += (
+                f"\nReview required: {len(warnings)} warning(s), {len(unresolved_all)} unresolved, "
+                f"{len(conflicts_all)} conflict(s). Open the 'Audit & Review' sheet."
+            )
+            summary_ta += "\nசரிபார்ப்பு தேவை: விவரங்களை 'Audit & Review' தாளில் பார்க்கவும்."
         out_bytes, out_name, stats = build_batch_workbook(
             excel_files=excel_items,
             plan_sheets=plan_sheets,
             media_manifest=manifest_media,
+            source_index=source_index,
+            edits=edits_all,
+            conflicts=conflicts_all,
             summary_en=summary_en,
             summary_ta=summary_ta,
             warnings=warnings,
@@ -706,6 +725,10 @@ async def _run_multi_file_batch(
         if not quota_ok:
             raise HTTPException(status_code=429, detail=quota_msg)
 
+    source_index_for_prompt = json.dumps(source_index, ensure_ascii=False, default=str)
+    if len(source_index_for_prompt) > 20000:
+        source_index_for_prompt = source_index_for_prompt[:20000] + "… (truncated index)"
+
     def _batch_prompt(file_label: str, page_label: str, text_block: str) -> str:
         return (
             "You are a civil engineering data extraction assistant. Extract structured data from the attached source "
@@ -713,17 +736,29 @@ async def _run_multi_file_batch(
             "Return STRICT JSON ONLY with keys:\n"
             "- summary_en (string)\n"
             "- summary_ta (string)\n"
-            "- sheets (array of {name, headers, rows, notes})\n"
+            "- pages_reviewed (array of 1-based page numbers actually reviewed for THIS source)\n"
+            "- sources_used (array of source file names/pages used)\n"
+            "- sheets (array of {name, headers, rows, notes, row_evidence, evidence})\n"
+            "  row_evidence must align with rows: [{source_file, source_page}] using the 1-based page for every row.\n"
+            "- edits (array of {target_file, sheet, cell, value, source_file, source_page, evidence, reason})\n"
+            "  Include edits ONLY when the user explicitly asks to change an uploaded Excel cell. "
+            "target_file is the uploaded Excel filename, sheet is its original sheet name, cell is A1. "
+            "source_file/source_page/evidence identify where the value came from; source_page is mandatory and must be "
+            "within the pages reviewed in this call for PDF/image sources.\n"
+            "- conflicts (array of {source_file, source_page, sheet, cell, description, values})\n"
             "- unresolved (array of {source_file, source_page, reason})\n"
             "Rules:\n"
             "- Use only data visible in the source; never invent or guess missing numbers.\n"
+            "- If sources disagree, never silently choose a value; list the conflict in conflicts.\n"
             "- Keep all rows and projects from the source; do not drop or merge unrelated rows.\n"
             "- If the source contains multiple projects or work names, create a separate sheet for each project.\n"
             "- headers is an array of column names; rows is an array of arrays with scalar values (numbers as numbers).\n"
             "- Excel formulas are allowed only when explicitly requested and must start with = and use real cell references.\n"
+            "- Existing Excel formulas must never be overwritten by plain values.\n"
             "- Never output executable code, Python or macros.\n"
             "- Put unreadable or ambiguous data in unresolved with file and page.\n"
             f"User instruction: {instruction_text}\n"
+            f"BATCH SOURCE INDEX (all attached files; read-only context): {source_index_for_prompt}\n"
             f"SOURCE FILE: {file_label}\n"
             f"PAGES: {page_label}\n"
             f"SOURCE TEXT:\n{text_block or '(no selectable text; use the attached page images)'}"
@@ -792,7 +827,17 @@ async def _run_multi_file_batch(
             record_ai_usage("gemini", "multi_batch", ok=False)
             return None, "Gemini returned an unexpected response format"
 
-    def _collect_plan(parsed: dict[str, Any] | None, default_name: str, file_name: str, label: str) -> bool:
+    def _collect_plan(
+        parsed: dict[str, Any] | None,
+        default_name: str,
+        file_name: str,
+        label: str,
+        *,
+        page_label: str = "",
+        page_min: int | None = None,
+        page_max: int | None = None,
+        expected_pages: list[int] | None = None,
+    ) -> bool:
         if not parsed:
             return False
         try:
@@ -805,8 +850,41 @@ async def _run_multi_file_batch(
         if normalized["summary_ta"]:
             summaries_ta.append(normalized["summary_ta"])
         unresolved_all.extend(normalized["unresolved"])
+        for conflict in normalized["conflicts"]:
+            if not conflict.get("source_file"):
+                conflict["source_file"] = file_name
+            if conflict.get("source_page") in (None, "") and page_label:
+                conflict["source_page"] = page_label
+            conflicts_all.append(conflict)
+        for edit in normalized["edits"]:
+            if not edit.get("source_file"):
+                edit["source_file"] = file_name
+            edit["requires_page"] = True
+            edit["_page_min"] = page_min if page_min is not None else 1
+            edit["_page_max"] = page_max if page_max is not None else (max(expected_pages) if expected_pages else 1)
+            edits_all.append(edit)
+        review_pages = normalized["pages_reviewed"] or list(expected_pages or [])
+        review_sources = normalized["sources_used"] or [file_name]
+        meta = review_map.setdefault(file_name, {"pages": set(), "sources": set()})
+        meta["pages"].update(p for p in review_pages if isinstance(p, int) and not isinstance(p, bool))
+        meta["sources"].update(str(s) for s in review_sources if s)
         for sheet in normalized["sheets"]:
+            rows = sheet.get("rows") or []
+            evidence = list(sheet.get("row_evidence") or [])
+            default_evidence = {"source_file": file_name, "source_page": page_label or ""}
+            while len(evidence) < len(rows):
+                evidence.append(dict(default_evidence))
+            evidence = evidence[: len(rows)]
+            for item in evidence:
+                if isinstance(item, dict):
+                    if not item.get("source_file"):
+                        item["source_file"] = file_name
+                    if item.get("source_page") in (None, ""):
+                        item["source_page"] = page_label or ""
             sheet["source_file"] = file_name
+            sheet["page_label"] = page_label or ""
+            sheet["row_evidence"] = evidence
+            sheet["provenance"] = True
             existing = next((
                 s for s in plan_sheets
                 if s.get("source_file") == file_name
@@ -814,7 +892,10 @@ async def _run_multi_file_batch(
                 and list(s.get("headers") or []) == list(sheet.get("headers") or [])
             ), None)
             if existing:
-                existing["rows"].extend(sheet.get("rows") or [])
+                existing["rows"].extend(rows)
+                existing.setdefault("row_evidence", []).extend(evidence)
+                if page_label and page_label not in str(existing.get("page_label") or ""):
+                    existing["page_label"] = (str(existing.get("page_label") or "") + ", " + page_label).strip(", ")
                 if sheet.get("notes"):
                     existing["notes"] = (existing.get("notes") or "") + "\n" + sheet["notes"]
             else:
@@ -853,34 +934,54 @@ async def _run_multi_file_batch(
             })
             continue
         if item["kind"] == "image":
-            if ai_provider == "deepseek":
-                try:
-                    image_mime = Image.open(BytesIO(item["raw"])).get_format_mimetype()
-                except Exception:
-                    image_mime = (item["mime"] or "image/jpeg").split(";")[0]
-                if image_mime not in ("image/jpeg", "image/png", "image/webp", "image/gif"):
-                    raise HTTPException(status_code=415, detail=f"Unsupported image format for '{name}'. Use JPEG, PNG, WEBP or GIF.")
-                if len(item["raw"]) > 24 * 1024 * 1024:
-                    raise HTTPException(status_code=413, detail=f"Image '{name}' exceeds the 24 MB vision request limit.")
-                prompt = _batch_prompt(name, "1 (single image)", "")
-                vision_parts = [{
-                    "type": "image_url",
-                    "image_url": {"url": f"data:{image_mime};base64," + base64.b64encode(item["raw"]).decode("ascii")},
-                }]
-                parsed, err = await _call_deepseek_json(prompt, vision_parts)
-            else:
-                try:
-                    image_mime = Image.open(BytesIO(item["raw"])).get_format_mimetype()
-                except Exception:
-                    image_mime = (item["mime"] or "image/jpeg").split(";")[0]
-                if image_mime not in ("image/jpeg", "image/png", "image/webp", "image/gif"):
-                    raise HTTPException(status_code=415, detail=f"Unsupported image format for '{name}'. Use JPEG, PNG, WEBP or GIF.")
+            try:
+                image_mime = Image.open(BytesIO(item["raw"])).get_format_mimetype()
+            except Exception:
+                image_mime = (item["mime"] or "image/jpeg").split(";")[0]
+            if image_mime not in ("image/jpeg", "image/png", "image/webp", "image/gif"):
+                reason = f"Unsupported image format ({image_mime or 'unknown'}). Use JPEG, PNG, WEBP or GIF."
+                plan_sheets.append(note_sheet_plan(name, "Unsupported image", reason))
+                warnings.append(f"{name}: {reason} Skipped without affecting other files.")
+                manifest_media.append({
+                    "name": name, "type": "Image", "details": reason, "status": "Skipped (unsupported image)",
+                })
+                continue
+            if ai_provider == "deepseek" and len(item["raw"]) > 24 * 1024 * 1024:
+                reason = "Image exceeds the 24 MB vision request limit."
+                plan_sheets.append(note_sheet_plan(name, "Image too large", reason))
+                warnings.append(f"{name}: {reason} Skipped without affecting other files.")
+                manifest_media.append({
+                    "name": name, "type": "Image", "details": reason, "status": "Skipped (too large)",
+                })
+                continue
+            if ai_provider != "deepseek":
                 inline_b64 = base64.b64encode(item["raw"]).decode("ascii")
                 if len(inline_b64) > 18 * 1024 * 1024:
-                    raise HTTPException(status_code=413, detail=f"Image '{name}' is too large for a single Gemini batch request.")
+                    reason = "Image is too large for a single Gemini batch request."
+                    plan_sheets.append(note_sheet_plan(name, "Image too large", reason))
+                    warnings.append(f"{name}: {reason} Skipped without affecting other files.")
+                    manifest_media.append({
+                        "name": name, "type": "Image", "details": reason, "status": "Skipped (too large)",
+                    })
+                    continue
+            try:
                 prompt = _batch_prompt(name, "1 (single image)", "")
-                parsed, err = await _call_gemini_json(prompt, [{"inline_data": {"mime_type": image_mime, "data": inline_b64}}])
-            ok = _collect_plan(parsed, f"{stem} Extracted", name, name)
+                if ai_provider == "deepseek":
+                    vision_parts = [{
+                        "type": "image_url",
+                        "image_url": {"url": f"data:{image_mime};base64," + base64.b64encode(item["raw"]).decode("ascii")},
+                    }]
+                    parsed, err = await _call_deepseek_json(prompt, vision_parts)
+                else:
+                    parsed, err = await _call_gemini_json(prompt, [{
+                        "inline_data": {"mime_type": image_mime, "data": inline_b64},
+                    }])
+            except Exception as exc:
+                parsed, err = None, f"{type(exc).__name__}: {exc}"
+            ok = _collect_plan(
+                parsed, f"{stem} Extracted", name, name,
+                page_label="1", page_min=1, page_max=1, expected_pages=[1],
+            )
             if not ok:
                 _fallback_media(item, name, err)
             manifest_media.append({
@@ -907,30 +1008,40 @@ async def _run_multi_file_batch(
             )
             blank_subset = [p for p in range(page_start, page_end + 1) if p in blank_set]
             default_name = f"{stem} p{page_start}-{page_end}" if total_pages > window_size else f"{stem} Extracted"
-            if ai_provider == "deepseek":
-                prompt = _batch_prompt(name, page_label, subset_text)
-                vision_parts: list[dict[str, Any]] = []
-                if blank_subset:
-                    vision_parts = _deepseek_pdf_image_parts(item["raw"], blank_subset)
-                parsed, err = await _call_deepseek_json(prompt, vision_parts)
-            else:
-                subset_bytes = item["raw"]
-                try:
+            parsed: dict[str, Any] | None = None
+            err = ""
+            try:
+                if ai_provider == "deepseek":
+                    prompt = _batch_prompt(name, page_label, subset_text)
+                    vision_parts: list[dict[str, Any]] = []
+                    if blank_subset:
+                        vision_parts = _deepseek_pdf_image_parts(item["raw"], blank_subset)
+                    parsed, err = await _call_deepseek_json(prompt, vision_parts)
+                else:
+                    subset_bytes = item["raw"]
                     if total_pages > window_size or page_start > 1 or page_end < total_pages:
-                        subset_bytes = _pdf_page_subset_bytes(item["raw"], page_start, page_end)
-                except Exception as exc:
-                    raise HTTPException(status_code=422, detail=f"Could not split PDF '{name}' pages {page_label}: {exc}") from exc
-                encoded = base64.b64encode(subset_bytes).decode("ascii")
-                if len(encoded) > 18 * 1024 * 1024:
-                    raise HTTPException(
-                        status_code=422,
-                        detail=f"PDF '{name}' pages {page_label} exceed the Gemini batch size limit. Split the PDF or compress it.",
-                    )
-                prompt = _batch_prompt(name, page_label, subset_text)
-                parsed, err = await _call_gemini_json(prompt, [{
-                    "inline_data": {"mime_type": "application/pdf", "data": encoded},
-                }])
-            ok = _collect_plan(parsed, default_name, name, f"{name} ({page_label})")
+                        try:
+                            subset_bytes = _pdf_page_subset_bytes(item["raw"], page_start, page_end)
+                        except Exception as exc:
+                            raise ValueError(f"Could not split PDF pages {page_label}: {exc}") from exc
+                    encoded = base64.b64encode(subset_bytes).decode("ascii")
+                    if len(encoded) > 18 * 1024 * 1024:
+                        raise ValueError(
+                            f"PDF pages {page_label} exceed the Gemini batch size limit; split the PDF or compress it."
+                        )
+                    prompt = _batch_prompt(name, page_label, subset_text)
+                    parsed, err = await _call_gemini_json(prompt, [{
+                        "inline_data": {"mime_type": "application/pdf", "data": encoded},
+                    }])
+            except Exception as exc:
+                parsed, err = None, str(exc) or f"{type(exc).__name__}: extraction failed"
+            ok = _collect_plan(
+                parsed, default_name, name, f"{name} ({page_label})",
+                page_label=page_label,
+                page_min=page_start,
+                page_max=page_end,
+                expected_pages=list(range(page_start, page_end + 1)),
+            )
             if ok:
                 any_ok = True
             else:
@@ -970,11 +1081,26 @@ async def _run_multi_file_batch(
             f"{len(excel_items)} Excel மற்றும் {len(media_items)} PDF/படம் கோப்புகள் ஒரே workbook ஆக இணைக்கப்பட்டன. "
             "Excel தாள்கள் அப்படியே நகலெடுக்கப்பட்டன."
         )
+    if warnings or unresolved_all or conflicts_all:
+        summary_en += (
+            f"\nReview required: {len(warnings)} warning(s), {len(unresolved_all)} unresolved, "
+            f"{len(conflicts_all)} conflict(s). Open the 'Audit & Review' sheet."
+        )
+        summary_ta += "\nசரிபார்ப்பு தேவை: விவரங்களை 'Audit & Review' தாளில் பார்க்கவும்."
+
+    for entry in source_index:
+        meta = review_map.get(str(entry.get("name", "")))
+        if meta:
+            entry["pages_reviewed"] = sorted(meta.get("pages") or [])
+            entry["sources_used"] = sorted(meta.get("sources") or [])
 
     out_bytes, out_name, stats = build_batch_workbook(
         excel_files=excel_items,
         plan_sheets=plan_sheets,
         media_manifest=manifest_media,
+        source_index=source_index,
+        edits=edits_all,
+        conflicts=conflicts_all,
         summary_en=summary_en,
         summary_ta=summary_ta,
         warnings=warnings,
