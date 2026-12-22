@@ -364,7 +364,8 @@ async def list_provider_models(request: Request, provider: str = "deepseek"):
                 resp.raise_for_status()
                 raw_models = resp.json().get("data") or []
                 models = [
-                    {"id": str(m["id"]), "label": str(m["id"])}
+                    {"id": str(m["id"]), "label": str(m.get("name") or m["id"]),
+                     "input_modalities": m.get("input_modalities") if isinstance(m.get("input_modalities"), list) else []}
                     for m in raw_models
                     if isinstance(m, dict) and m.get("id") and re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._:-]{0,127}", str(m["id"]))
                 ]
@@ -398,6 +399,14 @@ async def list_provider_models(request: Request, provider: str = "deepseek"):
                 "source": "live" if models else "fallback",
                 "models": models or _FALLBACK_PROVIDER_MODELS["gemini"],
             }
+    except httpx.HTTPStatusError as exc:
+        status = exc.response.status_code
+        return {
+            "provider": prov,
+            "source": "fallback",
+            "models": _FALLBACK_PROVIDER_MODELS[prov],
+            "warning": f"Model fetch rejected by provider (HTTP {status}). Check the API key and provider access.",
+        }
     except Exception as exc:
         return {
             "provider": prov,
@@ -1187,6 +1196,8 @@ async def assistant_scan(request: Request, files: list[UploadFile] = File(...), 
     provider, model, selected_deepseek_key, _gemini_key = _request_ai_selection(request)
     if provider != "deepseek":
         raise HTTPException(status_code=422, detail="DeepSeek scan assistant requires DeepSeek to be selected in Settings.")
+    if model != "deepseek-flash":
+        raise HTTPException(status_code=422, detail="Image scanning requires DeepSeek Flash. Select it in Settings; Pro does not accept images.")
     api_key = selected_deepseek_key or os.getenv("DEEPSEEK_API_KEY")
     if not api_key:
         raise HTTPException(status_code=503, detail="Image instruction assistant is not configured")
