@@ -243,9 +243,11 @@ def apply_edit_plan_to_copy(
             tmp_path = Path(tf.name)
         if recalculate:
             try:
-                recalculate_xlsx_com(str(tmp_path))
-                out_bytes = tmp_path.read_bytes()
-                recalculated = True
+                if recalculate_xlsx_com(str(tmp_path)):
+                    out_bytes = tmp_path.read_bytes()
+                    recalculated = True
+                else:
+                    recalc_note = "Recalculation unavailable: no working spreadsheet engine"
             except Exception as rec_exc:
                 recalc_note = f"Recalculation unavailable: {type(rec_exc).__name__}"
         audit_report = audit_workbook(str(tmp_path))
