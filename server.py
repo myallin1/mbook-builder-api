@@ -316,6 +316,8 @@ def _request_ai_selection(request: Request) -> tuple[str, str, str, str]:
         provider = "builtin"
     elif legacy_lower.startswith("gemini-"):
         provider = "gemini"
+    elif not legacy_lower and not request.headers.get("X-DeepSeek-Key"):
+        provider = "builtin"
     else:
         provider = "deepseek"
     if provider == "builtin":
