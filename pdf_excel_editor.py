@@ -18,12 +18,21 @@ import openpyxl
 from openpyxl.utils import coordinate_to_tuple
 from openpyxl.utils.exceptions import IllegalCharacterError
 
-from audit_engine import audit_workbook
+from audit_engine import audit_reference_workbook as audit_workbook
 from bill_reconciler import convert_xls_to_xlsx, recalculate_xlsx_com
 
 _CELL_REF_RE = re.compile(r"^\$?([A-Za-z]{1,3})\$?([1-9][0-9]{0,6})$")
 _ALLOWED_FORMULA_PREFIXES = ("=SUM(", "=ROUND(", "=ROUNDUP(", "=ROUNDDOWN(", "=IF(", "=AVERAGE(", "=MIN(", "=MAX(", "=COUNT(", "=COUNTA(")
 _DANGEROUS_FORMULA_TOKENS = ("WEBSERVICE", "HYPERLINK", "CALL(", "REGISTER(", "EXEC(", "SHELL(", "CMD|", "DDE")
+
+
+def _print_layout(ws) -> tuple:
+    return (
+        str(ws.print_area or ""), str(ws.print_title_rows or ""), str(ws.print_title_cols or ""),
+        ws.page_setup.orientation, ws.page_setup.paperSize, ws.page_setup.fitToWidth,
+        ws.page_setup.fitToHeight, ws.page_setup.scale,
+        tuple(b.id for b in ws.row_breaks.brk), tuple(b.id for b in ws.col_breaks.brk),
+    )
 
 
 def _ensure_xlsx_bytes(raw_bytes: bytes, filename: str) -> bytes:
@@ -72,6 +81,18 @@ def inspect_reference_workbook(
             any_truncated = True
         sheets_out.append({
             "sheet": name,
+            "print_layout": {
+                "area": str(ws.print_area or ""),
+                "title_rows": str(ws.print_title_rows or ""),
+                "title_columns": str(ws.print_title_cols or ""),
+                "orientation": ws.page_setup.orientation,
+                "paper_size": ws.page_setup.paperSize,
+                "fit_width": ws.page_setup.fitToWidth,
+                "fit_height": ws.page_setup.fitToHeight,
+                "scale": ws.page_setup.scale,
+                "row_breaks": [b.id for b in ws.row_breaks.brk],
+                "column_breaks": [b.id for b in ws.col_breaks.brk],
+            },
             "max_row": ws.max_row,
             "max_col": ws.max_column,
             "merged_ranges": merged,
@@ -127,6 +148,11 @@ def apply_edit_plan_to_copy(
     """
     xlsx_bytes = _ensure_xlsx_bytes(raw_bytes, reference_filename)
     wb = openpyxl.load_workbook(BytesIO(xlsx_bytes), data_only=False)
+    original_layouts = {ws.title: _print_layout(ws) for ws in wb}
+    original_formulas = {
+        (ws.title, cell.coordinate): cell.value
+        for ws in wb for row in ws.iter_rows() for cell in row if cell.data_type == "f"
+    }
     edits = edit_plan.get("edits") if isinstance(edit_plan, dict) else None
     unresolved_raw = edit_plan.get("unresolved") if isinstance(edit_plan, dict) else None
     if not isinstance(edits, list):
@@ -234,6 +260,8 @@ def apply_edit_plan_to_copy(
 
     recalculated = False
     workbook_opened = False
+    layout_preserved = False
+    formulas_preserved = False
     recalc_note = ""
     audit_report: dict[str, Any] = {}
     tmp_path: Path | None = None
@@ -253,7 +281,18 @@ def apply_edit_plan_to_copy(
         audit_report = audit_workbook(str(tmp_path))
         # A successful audit implementation may still be mocked or incomplete.
         # Independently prove the final bytes are a readable XLSX before VERIFIED.
-        openpyxl.load_workbook(BytesIO(out_bytes), data_only=False).close()
+        final_wb = openpyxl.load_workbook(BytesIO(out_bytes), data_only=False)
+        try:
+            layout_preserved = list(final_wb.sheetnames) == list(original_layouts) and all(
+                _print_layout(final_wb[name]) == layout for name, layout in original_layouts.items()
+            )
+            formulas_preserved = all(
+                (sheet, cell) in seen_targets or
+                (sheet in final_wb.sheetnames and final_wb[sheet][cell].value == formula)
+                for (sheet, cell), formula in original_formulas.items()
+            )
+        finally:
+            final_wb.close()
         workbook_opened = True
     except Exception as exc:
         audit_report = {"status": "INVALID", "finding_count": 1, "findings": [{"severity": "ERROR", "message": f"Audit error: {exc}"}]}
@@ -271,6 +310,8 @@ def apply_edit_plan_to_copy(
         and len(unresolved) == 0
         and recalculated
         and workbook_opened
+        and layout_preserved
+        and formulas_preserved
         and str(audit_report.get("status", "")).upper() == "PASS"
     )
     status_label = "VERIFIED" if is_clean else "DRAFT"
@@ -282,6 +323,8 @@ def apply_edit_plan_to_copy(
         "verification_status": status_label,
         "recalculated": recalculated,
         "workbook_opened": workbook_opened,
+        "print_layout_preserved": layout_preserved,
+        "untouched_formulas_preserved": formulas_preserved,
         "recalc_note": recalc_note,
         "applied_count": len(applied),
         "rejected_count": len(rejected),

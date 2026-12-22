@@ -5,6 +5,36 @@ import openpyxl
 ERROR_TOKENS = {"#REF!", "#VALUE!", "#NAME?", "#DIV/0!", "#N/A"}
 
 
+def audit_reference_workbook(xlsx_path: str) -> dict[str, Any]:
+    """Audit a reference workbook, including layouts outside the bill template."""
+    report = audit_workbook(xlsx_path)
+    if report.get("items_checked", 0) or not any(
+        f.get("category") == "InsufficientCoverage" for f in report.get("findings", [])
+    ):
+        return report
+    findings = [f for f in report["findings"] if f.get("category") != "InsufficientCoverage"]
+    formulas = openpyxl.load_workbook(xlsx_path, data_only=False)
+    values = openpyxl.load_workbook(xlsx_path, data_only=True)
+    try:
+        for sheet in formulas:
+            for row in sheet.iter_rows():
+                for cell in row:
+                    if cell.data_type == "f" and values[sheet.title][cell.coordinate].value is None:
+                        findings.append({
+                            "sheet": sheet.title, "cell": cell.coordinate, "severity": "HIGH",
+                            "category": "MissingFormulaResult", "message": "Formula has no cached result",
+                        })
+    finally:
+        formulas.close()
+        values.close()
+    report.update({
+        "status": "PASS" if not any(f.get("severity") in ("HIGH", "CRITICAL") for f in findings) else "INVALID",
+        "audit_scope": "reference_formula_and_structure",
+        "finding_count": len(findings), "findings": findings[:100],
+    })
+    return report
+
+
 def _num(val: Any) -> float | None:
     return float(val) if isinstance(val, (int, float)) and not isinstance(val, bool) else None
 

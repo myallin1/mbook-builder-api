@@ -448,6 +448,70 @@ def _rows_with_source_file(rows: Any, filename: str) -> list[dict[str, Any]]:
     return out
 
 
+async def _edit_excel_reference_only(upload: UploadFile, instruction: str, provider: str,
+                                     model: str, key: str) -> dict[str, Any]:
+    """Edit the uploaded workbook in place on a new copy, retaining every sheet."""
+    from pdf_excel_editor import inspect_reference_workbook, apply_edit_plan_to_copy
+
+    raw = await _read_upload_limited(upload, MAX_UPLOAD_BYTES, upload.filename or "reference.xlsx")
+    spec = inspect_reference_workbook(raw, upload.filename or "reference.xlsx")
+    if spec["has_truncated_sheets"]:
+        raise HTTPException(status_code=422, detail="Workbook exceeds complete inspection coverage. Split the workbook before editing.")
+    prompt = (
+        "Edit this Excel workbook according to the user's instruction. Return JSON only with "
+        "summary_en, summary_ta, edits [{sheet, cell, value, reason}], unresolved [{description, reason}]. "
+        "Inspect every sheet, existing formulas and print_layout. Preserve all unrelated cells, "
+        "formulas, styles, sheet order and print settings. Use exact existing sheet names. "
+        "Only edit cells explicitly needed. Do not invent values. Put ambiguities in unresolved. "
+        "Excel formulas must be strings beginning with =. Never output executable code. "
+        f"Instruction: {instruction or 'Inspect the workbook; make no changes unless requested.'}\n"
+        f"Workbook: {json.dumps(spec, ensure_ascii=False)}"
+    )
+    quota_ok, quota_msg = check_ai_quota()
+    if not quota_ok:
+        raise HTTPException(status_code=429, detail=quota_msg)
+    try:
+        async with make_async_client(timeout=120) as client:
+            if provider == "deepseek":
+                ds_model = {"deepseek-chat": "deepseek-flash", "deepseek-reasoner": "deepseek-v4-pro"}.get(model, model)
+                response = await client.post(
+                    "https://api.deepseek.com/chat/completions",
+                    headers={"Authorization": f"Bearer {key}"},
+                    json={"model": ds_model, "messages": [{"role": "user", "content": prompt}],
+                          "response_format": {"type": "json_object"}},
+                )
+                response.raise_for_status()
+                text = response.json()["choices"][0]["message"]["content"]
+            else:
+                response = await client.post(
+                    f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
+                    params={"key": key},
+                    json={"contents": [{"parts": [{"text": prompt}]}],
+                          "generationConfig": {"response_mime_type": "application/json"}},
+                )
+                response.raise_for_status()
+                text = response.json()["candidates"][0]["content"]["parts"][0]["text"]
+        plan = _parse_json_block(text)
+        if not isinstance(plan, dict) or not isinstance(plan.get("edits"), list):
+            raise ValueError("Invalid edit plan")
+    except httpx.HTTPStatusError as exc:
+        record_ai_usage(provider, "excel_reference_edit", ok=False)
+        raise HTTPException(status_code=502, detail=f"{provider} request failed: HTTP {exc.response.status_code}") from exc
+    except (httpx.HTTPError, ValueError, KeyError, IndexError, TypeError) as exc:
+        record_ai_usage(provider, "excel_reference_edit", ok=False)
+        raise HTTPException(status_code=502, detail="Provider request or edit plan failed.") from exc
+    record_ai_usage(provider, "excel_reference_edit", ok=True)
+    output, name, report = apply_edit_plan_to_copy(raw, upload.filename or "reference.xlsx", plan)
+    return {
+        "status": "completed", "mode": "excel_reference_edit", "filename": name,
+        "file_base64": base64.b64encode(output).decode("ascii"),
+        "provider": f"{provider} ({model})", "verification_status": report["verification_status"],
+        "summary_ta": plan.get("summary_ta") or f"Excel நிலை {report['verification_status']}",
+        "summary_en": plan.get("summary_en") or f"Excel status {report['verification_status']}",
+        "details": report,
+    }
+
+
 @app.post("/api/v1/simple-process")
 async def simple_process_endpoint(
     request: Request,
@@ -733,6 +797,11 @@ async def simple_process_endpoint(
             "summary_en": f"Reconciled {est_f.filename} + {bill_f.filename} -> {out_name} (Matched: {summary.get('matched_items', 0)}, Verified: {summary.get('export_verified')}).",
             "details": summary,
         }
+
+    if len(excel_files) == 1 and not media_files and ai_provider in ("deepseek", "gemini"):
+        return await _edit_excel_reference_only(
+            excel_files[0], instruction, ai_provider, model_pref, ds_key if ai_provider == "deepseek" else gem_key
+        )
 
     # Case 2: 1 Excel file -> Deep Inspect + AI Explain + Customize + Generate Separate .xlsx
     if len(excel_files) == 1:
