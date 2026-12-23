@@ -546,7 +546,7 @@ def _copy_excel_workbook(wb, raw: bytes, filename: str, used_names: set[str], wa
                 for c_idx in range(1, max_col + 1):
                     src_cell = src_ws.cell(r_idx, c_idx)
                     value = src_cell.value
-                    if value is None:
+                    if value is None and not src_cell.has_style:
                         continue
                     target = ws.cell(r_idx, c_idx)
                     target.value = value
@@ -570,22 +570,35 @@ def _copy_excel_workbook(wb, raw: bytes, filename: str, used_names: set[str], wa
                     except Exception:
                         pass
             for col_letter, dim in src_ws.column_dimensions.items():
-                if dim.width and ws.column_dimensions[col_letter]:
-                    ws.column_dimensions[col_letter].width = min(max(dim.width, 8), 80)
+                dest = ws.column_dimensions[col_letter]
+                dest.width, dest.hidden = dim.width, dim.hidden
+                dest.min, dest.max = dim.min, dim.max
+            for number, dim in src_ws.row_dimensions.items():
+                if number <= max_row:
+                    dest = ws.row_dimensions[number]
+                    dest.height, dest.hidden = dim.height, dim.hidden
             if src_ws.freeze_panes and max_row > 1:
                 try:
                     ws.freeze_panes = src_ws.freeze_panes
                 except Exception:
                     pass
             try:
-                ws.page_setup.orientation = src_ws.page_setup.orientation or "landscape"
-                ws.page_setup.fitToWidth = src_ws.page_setup.fitToWidth or 1
-                ws.page_setup.fitToHeight = src_ws.page_setup.fitToHeight or 0
-                ws.sheet_properties.pageSetUpPr.fitToPage = True
+                ws.page_setup = copy(src_ws.page_setup)
+                ws.page_setup.id = None
+                ws.page_margins = copy(src_ws.page_margins)
+                ws.print_options = copy(src_ws.print_options)
+                ws.sheet_properties.pageSetUpPr = copy(src_ws.sheet_properties.pageSetUpPr)
+                ws.row_breaks = copy(src_ws.row_breaks)
+                ws.col_breaks = copy(src_ws.col_breaks)
+                ws.HeaderFooter = copy(src_ws.HeaderFooter)
+                if src_ws.print_title_rows:
+                    ws.print_title_rows = src_ws.print_title_rows
+                if src_ws.print_title_cols:
+                    ws.print_title_cols = src_ws.print_title_cols
                 if src_ws.print_area:
-                    ws.print_area = src_ws.print_area
+                    ws.print_area = [r.coord for r in src_ws._print_area.ranges]
             except Exception:
-                pass
+                warnings.append(f"{filename}: verify print layout for {target_name}")
             results.append({
                 "file_id": file_id,
                 "source": filename,
