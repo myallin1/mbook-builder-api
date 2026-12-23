@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import base64
 import json
+import os
 import unittest
 from io import BytesIO
 from unittest.mock import AsyncMock, MagicMock, patch
@@ -65,7 +66,14 @@ def _gem_response(plan: dict) -> MagicMock:
     return resp
 
 
-class MultiFileBatchTests(unittest.TestCase):
+class _BatchTestBase(unittest.TestCase):
+    def setUp(self):
+        self._recalc_env = patch.dict(os.environ, {"MBOOK_BATCH_RECALC": "0"})
+        self._recalc_env.start()
+        self.addCleanup(self._recalc_env.stop)
+
+
+class MultiFileBatchTests(_BatchTestBase):
     def test_two_pdfs_two_excels_deepseek_combines_workbook(self):
         files = [
             ("files", ("proj_a.xlsx", _xref("Project A", "Earthwork"), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")),
@@ -306,7 +314,7 @@ def _rich_xlsx(title: str, tag: str) -> bytes:
     return out.getvalue()
 
 
-class MultiFileBatchAuditTests(unittest.TestCase):
+class MultiFileBatchAuditTests(_BatchTestBase):
     def test_sources_audit_sheets_provenance_and_conflicts(self):
         files = [
             ("files", ("plan_a.xlsx", _rich_xlsx("Plan A title", "Earthwork"), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")),
@@ -590,6 +598,35 @@ class MultiFileBatchAuditTests(unittest.TestCase):
         self.assertEqual(img_meta["type"], "Image")
         self.assertEqual(img_meta["mime"], "image/jpeg")
         self.assertEqual(body["details"]["conflicts_count"], 0)
+
+
+    def test_batch_recalculation_failure_keeps_formula_preserved_workbook(self):
+        files = [
+            ("files", ("r1.xlsx", _rich_xlsx("Recalc One", "Earthwork"), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")),
+            ("files", ("r2.xlsx", _xref("Recalc Two", "Brickwork"), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")),
+            ("files", ("r.pdf", _text_pdf("Recalc PDF text"), "application/pdf")),
+        ]
+        no_ai = AsyncMock(side_effect=AssertionError("Built-in batch must not call AI"))
+        with TestClient(server.app) as client, \
+             patch.dict(os.environ, {"MBOOK_BATCH_RECALC": "1"}), \
+             patch("bill_reconciler.recalculate_xlsx_com", return_value=False) as recalc_mock, \
+             patch("server.httpx.AsyncClient.post", new=no_ai):
+            resp = client.post(
+                "/api/v1/simple-process",
+                files=files,
+                data={"instruction": "Combine and keep formulas"},
+                headers={"X-AI-Provider": "builtin", "X-AI-Model": "local"},
+            )
+        self.assertEqual(resp.status_code, 200, resp.text)
+        details = resp.json()["details"]
+        self.assertFalse(details["recalculated"])
+        self.assertIn("recalculation engine unavailable", details["recalc_note"])
+        self.assertTrue(recalc_mock.called)
+        wb = openpyxl.load_workbook(BytesIO(base64.b64decode(resp.json()["file_base64"])), data_only=False)
+        copy = next(n for n in wb.sheetnames if "r1" in n.lower() and "Estimate" in n)
+        self.assertEqual(wb[copy]["D2"].value, "=B2*C2")
+        self.assertIn("Sources", wb.sheetnames)
+        self.assertIn("Audit & Review", wb.sheetnames)
 
 
 if __name__ == "__main__":

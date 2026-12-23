@@ -689,8 +689,8 @@ async def _run_multi_file_batch(
             "filename": out_name,
             "file_base64": base64.b64encode(out_bytes).decode("ascii"),
             "provider": "Built-in Multi-file Engine",
-            "summary_ta": f"'{out_name}' தயார். {summary_ta}",
-            "summary_en": f"'{out_name}' ready. {summary_en}",
+            "summary_ta": f"'{out_name}' output உருவானது — சரிபார்ப்பு தேவை (review required). {summary_ta}",
+            "summary_en": f"'{out_name}' output generated — review required. {summary_en}",
             "details": stats,
         }
 
@@ -1115,8 +1115,8 @@ async def _run_multi_file_batch(
         "filename": out_name,
         "file_base64": base64.b64encode(out_bytes).decode("ascii"),
         "provider": provider_label,
-        "summary_ta": f"'{out_name}' தயார். {summary_ta}",
-        "summary_en": f"'{out_name}' ready. {summary_en}",
+        "summary_ta": f"'{out_name}' AI output உருவானது — சரிபார்ப்பு தேவை (review required). {summary_ta}",
+        "summary_en": f"'{out_name}' AI output generated — review required. {summary_en}",
         "details": stats,
     }
 

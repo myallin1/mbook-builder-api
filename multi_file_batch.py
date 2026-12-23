@@ -7,7 +7,9 @@ from __future__ import annotations
 
 import json
 import math
+import os
 import re
+import tempfile
 from copy import copy
 from datetime import date, datetime, time, timedelta
 from io import BytesIO
@@ -887,6 +889,90 @@ def _compact_numbers(values: Any) -> str:
     return ", ".join(parts)
 
 
+def _batch_formula_snapshot(wb) -> tuple[tuple, list[tuple[str, str]]]:
+    """Snapshot sheets/formulas/layout so recalculation cannot silently alter them."""
+    signature: list[tuple] = []
+    formula_coords: list[tuple[str, str]] = []
+    for ws in wb.worksheets:
+        formulas: dict[str, Any] = {}
+        for row in ws.iter_rows():
+            for cell in row:
+                if cell.data_type == "f":
+                    formulas[cell.coordinate] = cell.value
+                    formula_coords.append((ws.title, cell.coordinate))
+        signature.append((
+            ws.title,
+            tuple(sorted(str(rng) for rng in ws.merged_cells.ranges)),
+            str(ws.print_area or ""),
+            tuple(sorted(formulas.items())),
+        ))
+    return tuple(signature), formula_coords
+
+
+def _recalculate_batch_bytes(out_bytes: bytes, warnings: list[str]) -> tuple[bytes, bool, str]:
+    """Optional safe LibreOffice/Excel recalculation before returning the batch workbook.
+
+    The recalculated workbook is accepted only when sheets, formulas, merged ranges and
+    print areas are unchanged and cached formula results exist. Any failure keeps the
+    original formula-preserved workbook bytes untouched.
+    """
+    flag = os.getenv("MBOOK_BATCH_RECALC", "1").strip().lower()
+    if flag in ("0", "false", "no", "off"):
+        return out_bytes, False, "disabled by MBOOK_BATCH_RECALC"
+    try:
+        snapshot_wb = openpyxl.load_workbook(BytesIO(out_bytes), data_only=False)
+        try:
+            signature, formula_coords = _batch_formula_snapshot(snapshot_wb)
+        finally:
+            snapshot_wb.close()
+    except Exception as exc:
+        return out_bytes, False, f"snapshot failed: {type(exc).__name__}: {exc}"
+    if not formula_coords:
+        return out_bytes, False, "no formulas to recalculate"
+
+    tmp_path: Path | None = None
+    try:
+        from bill_reconciler import recalculate_xlsx_com
+
+        with tempfile.NamedTemporaryFile(suffix=".xlsx", delete=False) as tf:
+            tf.write(out_bytes)
+            tmp_path = Path(tf.name)
+        if not recalculate_xlsx_com(str(tmp_path)):
+            return out_bytes, False, "recalculation engine unavailable or failed"
+        calc_bytes = tmp_path.read_bytes()
+
+        verify_wb = openpyxl.load_workbook(BytesIO(calc_bytes), data_only=False)
+        try:
+            new_signature, _ = _batch_formula_snapshot(verify_wb)
+        finally:
+            verify_wb.close()
+        if new_signature != signature:
+            raise ValueError("recalculation changed sheets, formulas, merged ranges or print areas")
+
+        cached_wb = openpyxl.load_workbook(BytesIO(calc_bytes), data_only=True)
+        try:
+            cached_any = any(
+                cached_wb[sheet][coord].value is not None
+                for sheet, coord in formula_coords
+                if sheet in cached_wb.sheetnames
+            )
+        finally:
+            cached_wb.close()
+        if not cached_any:
+            raise ValueError("recalculated workbook has no cached formula values")
+        return calc_bytes, True, ""
+    except Exception as exc:
+        note = f"Formula recalculation skipped; original formula-preserved workbook kept ({type(exc).__name__}: {exc})"
+        warnings.append(note)
+        return out_bytes, False, note
+    finally:
+        if tmp_path and tmp_path.exists():
+            try:
+                tmp_path.unlink()
+            except OSError:
+                pass
+
+
 def build_batch_workbook(
     *,
     excel_files: list[dict[str, Any]],
@@ -1093,6 +1179,7 @@ def build_batch_workbook(
         ("PDF-derived values provenance", "Source File + Source Page/range columns and Sources sheet"),
         ("Conflicting values selected automatically", "No — conflicting edits rejected and conflicts listed below"),
         ("Partial-failure recovery", "Failed/unreadable sources become note/text sheets with warnings"),
+        ("Formula recalculation", "Optional safe recalc after save when engine is available; falls back to original formula-preserved workbook on any failure"),
     ]
     a_row = _write_table_header(audit_ws, a_row, ["Check", "Result"])
     for check, result in checks:
@@ -1314,6 +1401,7 @@ def build_batch_workbook(
     buf = BytesIO()
     wb.save(buf)
     out_bytes = buf.getvalue()
+    out_bytes, recalculated, recalc_note = _recalculate_batch_bytes(out_bytes, warnings)
     verify_wb = openpyxl.load_workbook(BytesIO(out_bytes), data_only=False)
     try:
         if len(verify_wb.sheetnames) < 2:
@@ -1354,6 +1442,8 @@ def build_batch_workbook(
         "applied_edits": applied_edits,
         "rejected_edits": rejected_edits,
         "verification_label": verification_label,
+        "recalculated": recalculated,
+        "recalc_note": recalc_note,
     }
     return out_bytes, filename, stats
 

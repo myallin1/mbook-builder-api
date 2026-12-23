@@ -3456,8 +3456,11 @@ function _simpleRestoreLastOutput() {
         const dlWrap = document.getElementById("simpleDownloadWrap");
         if (card) card.hidden = false;
         if (badge) {
-            badge.textContent = currentLanguage === "ta" ? "💾 கடைசி Output தயார்" : "💾 Last output ready";
-            badge.style.color = "#0f766e";
+            const isDraft = /^DRAFT_/i.test(data.filename || "");
+            badge.textContent = isDraft
+                ? (currentLanguage === "ta" ? "AI output உருவானது — சரிபார்ப்பு தேவை" : "AI output generated — review required")
+                : (currentLanguage === "ta" ? "💾 கடைசி Output தயார்" : "💾 Last output ready");
+            badge.style.color = isDraft ? "#b45309" : "#0f766e";
         }
         if (summary) summary.textContent = data.filename;
         if (dlWrap) dlWrap.hidden = false;
@@ -3762,7 +3765,7 @@ async function runSimpleModeProcess() {
 
         const draft = data.verification_status === "DRAFT" || /^DRAFT_/i.test(data.filename || "");
         const resultColor = draft ? "#b45309" : "#059669";
-        const okBadge = draft ? (currentLanguage === "ta" ? "⚠️ வரைவு · சரிபார்க்கவும்" : "⚠️ Draft · Review required") : `✅ Completed (${data.provider || "Built-in"})`;
+        const okBadge = draft ? (currentLanguage === "ta" ? "AI output உருவானது — சரிபார்ப்பு தேவை" : "AI output generated — review required") : `✅ Completed (${data.provider || "Built-in"})`;
         const summaryText = currentLanguage === "ta" ? (data.summary_ta || data.summary_en || "") : (data.summary_en || data.summary_ta || "");
 
         let outputId = null;
