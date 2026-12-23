@@ -783,7 +783,10 @@ def _apply_batch_edits(
             if cell.data_type == "f" and not (isinstance(value, str) and value.startswith("=")):
                 reject(cand["index"], edit, sheet_name, cell_ref, "Existing formula protected; replacement must be a formula", str(st["source"]))
                 continue
-            _write_plan_cell(cell, value)
+            if value is None or value == "":
+                cell.value = None
+            else:
+                _write_plan_cell(cell, value)
             applied.append({
                 "sheet": sheet_name,
                 "source_sheet": st.get("source_sheet", ""),
