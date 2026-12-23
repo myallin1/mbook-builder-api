@@ -1376,6 +1376,13 @@ async def simple_process_endpoint(
         t2 = (p2.get("workbook_type") or "").lower()
         n1 = (f1.filename or "").lower()
         n2 = (f2.filename or "").lower()
+        if not any(word in instruction.lower() for word in ("reconcile", "reconciliation", "ஒப்பிட்டு சரிபார்")) and not (
+            any(k in t1 + n1 + t2 + n2 for k in ("bill", "completion"))
+            and any(k in t1 + n1 + t2 + n2 for k in ("estimate", "abstract"))
+        ):
+            await f1.seek(0)
+            await f2.seek(0)
+            return await _run_multi_file_batch(excel_files, [], instruction, ai_provider, model_pref, ds_key, gem_key)
         f1_is_bill = any(k in t1 or k in n1 for k in ("bill", "completion")) and "est" not in n1
         f2_is_est = any(k in t2 or k in n2 for k in ("estimate", "abstract", "est")) and "bill" not in n2
         if f1_is_bill or f2_is_est:
@@ -1390,7 +1397,10 @@ async def simple_process_endpoint(
             out_p = Path(tmp) / "Simple_Reconciled_Output.xlsx"
             est_p.write_bytes(est_bytes)
             bill_p.write_bytes(bill_bytes)
-            summary = reconcile_workbooks(str(est_p), str(bill_p), str(out_p))
+            try:
+                summary = reconcile_workbooks(str(est_p), str(bill_p), str(out_p))
+            except ValueError as exc:
+                raise HTTPException(status_code=422, detail=str(exc)) from exc
             out_bytes = out_p.read_bytes()
         prefix = "VERIFIED" if summary.get("export_verified") else "DRAFT"
         out_name = f"{prefix}_Simple_Reconciled_{datetime.now().strftime('%Y%m%d_%H%M%S')}.xlsx"

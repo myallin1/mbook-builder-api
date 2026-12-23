@@ -925,6 +925,9 @@ def _batch_formula_snapshot(wb) -> tuple[tuple, list[tuple[str, str]]]:
             ws.title,
             tuple(sorted(str(rng) for rng in ws.merged_cells.ranges)),
             str(ws.print_area or ""),
+            str(ws.page_setup.paperSize or ""), str(ws.print_title_rows or ""),
+            tuple(b.id for b in ws.row_breaks.brk), tuple(b.id for b in ws.col_breaks.brk),
+            tuple((i, d.height) for i, d in ws.row_dimensions.items() if d.height is not None),
             tuple(sorted(formulas.items())),
         ))
     return tuple(signature), formula_coords
