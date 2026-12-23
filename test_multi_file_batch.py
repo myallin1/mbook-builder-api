@@ -629,5 +629,32 @@ class MultiFileBatchAuditTests(_BatchTestBase):
         self.assertIn("Audit & Review", wb.sheetnames)
 
 
+    def test_batch_edits_require_target_file_sheet_cell_page_and_evidence(self):
+        from multi_file_batch import _apply_batch_edits
+
+        wb = openpyxl.Workbook()
+        ws = wb.active
+        ws.title = "Estimate"
+        ws["A1"] = "Original"
+        stats = [{"source": "one.xlsx", "source_sheet": "Estimate", "sheet": "Estimate"}]
+        applied, rejected, _ = _apply_batch_edits(wb, stats, [
+            {"target_file": "", "sheet": "Estimate", "cell": "A1", "value": "x",
+             "source_file": "s.pdf", "source_page": 1, "evidence": "visible text",
+             "has_value": True, "requires_page": True},
+            {"target_file": "one.xlsx", "sheet": "Estimate", "cell": "A1", "value": "y",
+             "source_file": "s.pdf", "source_page": 1, "evidence": "",
+             "has_value": True, "requires_page": True},
+            {"target_file": "one.xlsx", "sheet": "Estimate", "cell": "A1", "value": "z",
+             "source_file": "s.pdf", "evidence": "visible text",
+             "has_value": True, "requires_page": True},
+        ])
+        self.assertEqual(applied, [])
+        reasons = " | ".join(item["reason"] for item in rejected)
+        self.assertIn("Missing required target_file", reasons)
+        self.assertIn("Missing required evidence", reasons)
+        self.assertIn("Missing required source_page", reasons)
+        self.assertEqual(wb["Estimate"]["A1"].value, "Original")
+
+
 if __name__ == "__main__":
     unittest.main()

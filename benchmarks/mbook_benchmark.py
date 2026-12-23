@@ -43,6 +43,16 @@ INSTRUCTION = (
     "Beta E2-la 2% contingency formula =C2*0.02 podu. Existing formulas-a maathaadha. "
     "Tamil/Tanglish instruction-a follow pannu."
 )
+INSTRUCTION_FORMAT = (
+    "Use an explicit project/file + sheet + A1 cell + formula/value instruction. "
+    "For percentage or formula changes write: '<Excel filename> <sheet> <cell> = <formula>' "
+    "(for example: 'proj_alpha.xlsx Estimate E2 =C2*0.05'). "
+    "State 'existing formulas maathaadha / preserve existing formulas'. "
+    "For a disagreement between sources state 'conflict report pannu; auto select pannaadha'. "
+    "Every applied edit must carry: target_file, sheet, cell, value, source_file, "
+    "source_page (1-based page for PDF/image sources), evidence (exact visible text) and reason. "
+    "Supported instruction languages: Tamil, Tanglish or English."
+)
 
 WEIGHTS = {
     "extraction_accuracy": 25,
@@ -275,6 +285,89 @@ def _workbook_text(xlsx_bytes: bytes) -> str:
     finally:
         wb.close()
     return "\n".join(parts)
+
+
+def write_golden_fixture_package(out_dir: Path) -> list[str]:
+    """Write the golden synthetic fixture files + expected output manifest."""
+    out_dir.mkdir(parents=True, exist_ok=True)
+    files = {
+        "proj_alpha.xlsx": _alpha_xlsx(),
+        "proj_beta.xlsx": _beta_xlsx(),
+        "alpha_doc.pdf": _alpha_pdf(),
+        "beta_doc.pdf": _beta_pdf(),
+        "broken_scan.pdf": _broken_pdf(),
+    }
+    written: list[str] = []
+    for name, content in files.items():
+        path = out_dir / name
+        path.write_bytes(content)
+        written.append(str(path))
+    preferred_instruction = """Golden acceptance instruction format:
+1. Name the target Excel file, sheet and A1 cell for every change.
+2. Percentage/formula changes: "<file> <sheet> <cell> = <formula>" e.g. "proj_alpha.xlsx Estimate E2 =C2*0.05".
+3. Say "existing formulas maathaadha / preserve existing formulas".
+4. For disagreements: "conflict report pannu; auto select pannaadha".
+5. Each applied edit requires target_file, sheet, cell, value, source_file, source_page and evidence.
+6. Tamil, Tanglish or English instruction accepted.
+
+Benchmark instruction:
+""" + INSTRUCTION + "\n"
+    (out_dir / "instruction.txt").write_text(preferred_instruction, encoding="utf-8")
+    written.append(str(out_dir / "instruction.txt"))
+    expected = {
+        "instruction": INSTRUCTION,
+        "instruction_format": INSTRUCTION_FORMAT,
+        "input_files": [
+            {"name": "proj_alpha.xlsx", "type": "Excel", "sheet": "Estimate",
+             "existing_formulas": ["D2 =B2*C2", "D3 =B3*C3"],
+             "merged": ["A5:D5"], "print_area": "A1:F5"},
+            {"name": "proj_beta.xlsx", "type": "Excel", "sheet": "Estimate",
+             "existing_formulas": ["D2 =B2*C2", "D3 =B3*C3"],
+             "print_area": "A1:E3"},
+            {"name": "alpha_doc.pdf", "type": "PDF", "pages": 2,
+             "golden_values": ["page1: Project Alpha Earthwork Quantity 12 Rate 110",
+                               "page2: Project Beta Plaster Quantity 25"]},
+            {"name": "beta_doc.pdf", "type": "PDF", "pages": 1,
+             "golden_values": ["Project Beta Plaster Rate 35; Project Alpha Earthwork Rate 120"]},
+            {"name": "broken_scan.pdf", "type": "PDF (unreadable)", "expected": "note sheet + warning, batch continues"},
+        ],
+        "expected_sheets": [
+            "Summary", "proj_alpha - Estimate", "proj_beta - Estimate",
+            "Alpha Source", "Beta Source", "broken_scan (Unreadable file)",
+            "Sources", "Audit & Review",
+        ],
+        "expected_rows": {
+            "Alpha Source": [{"Item": "Earthwork", "Qty": 12, "Rate": 110,
+                              "Source File": "alpha_doc.pdf", "Source Page": 1}],
+            "Beta Source": [{"Item": "Plaster", "Qty": 25, "Rate": 35,
+                             "Source File": "beta_doc.pdf", "Source Page": 1}],
+        },
+        "expected_valid_edits": [
+            {"sheet": s, "cell": c, "value": v} for s, c, v in EXPECTED_VALID_EDITS
+        ],
+        "expected_conflict": {
+            "target_file": "proj_alpha.xlsx", "sheet": "proj_alpha - Estimate", "cell": "C2",
+            "values": [110, 120], "result": "rejected; original value 100 retained; conflict row in Audit & Review",
+        },
+        "expected_rejected": [
+            {"target": "proj_alpha - Estimate D2", "value": 999, "reason": "Existing formula protected"},
+            {"target": "proj_alpha - Estimate C2", "values": [110, 120], "reason": "Conflicting values; none applied"},
+        ],
+        "expected_formula_cells": EXPECTED_FORMULA_CELLS,
+        "expected_totals": {
+            "proj_alpha - Estimate": {"D2": 1200, "D3": 1000, "E2": 5, "F2": 1205},
+            "proj_beta - Estimate": {"D2": 875, "D3": 1200, "E2": 0.7},
+        },
+        "expected_warnings": ["broken_scan.pdf"],
+        "expected_verification": "DRAFT / review required; never automatic VERIFIED",
+        "hard_gates": [
+            "wrong_project_mapping", "silent_data_loss", "silent_conflict_resolution",
+            "unauthorized_formula_changes", "api_key_leakage",
+        ],
+    }
+    (out_dir / "expected.json").write_text(json.dumps(expected, ensure_ascii=False, indent=2), encoding="utf-8")
+    written.append(str(out_dir / "expected.json"))
+    return written
 
 
 def _run_mocked_batch(iterations: int) -> dict[str, Any]:
@@ -851,7 +944,16 @@ def main() -> int:
                         help="mocked dry-run only in this stage; real is reported BLOCKED")
     parser.add_argument("--iterations", type=int, default=3)
     parser.add_argument("--out-dir", default=str(BASE_DIR / "benchmarks" / "reports"))
+    parser.add_argument("--export-fixtures", default="", help="Write golden fixture package to this directory")
+    parser.add_argument("--export-only", action="store_true", help="Export fixtures and exit without running benchmark")
     args = parser.parse_args()
+    if args.export_fixtures:
+        exported = write_golden_fixture_package(Path(args.export_fixtures))
+        print("fixtures_exported=" + str(len(exported)))
+        for path in exported:
+            print(path)
+        if args.export_only:
+            return 0
     out_dir = Path(args.out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     generated_at = datetime.now().strftime("%Y-%m-%d %H:%M:%S")

@@ -1,0 +1,213 @@
+{
+  "instruction": "Alpha and Beta rendu project-um serthu oru Excel workbook ready pannu. PDF values-a proj_alpha.xlsx / proj_beta.xlsx Estimate sheets-la update pannu. Alpha C2 rate rendu PDF-la vera vera irundha conflict report pannu; auto select pannaadha. Alpha E2-la 5% rate formula =C2*0.05 podu; Alpha F2-la total formula =D2+E2 podu. Beta E2-la 2% contingency formula =C2*0.02 podu. Existing formulas-a maathaadha. Tamil/Tanglish instruction-a follow pannu.",
+  "instruction_format": "Use an explicit project/file + sheet + A1 cell + formula/value instruction. For percentage or formula changes write: '<Excel filename> <sheet> <cell> = <formula>' (for example: 'proj_alpha.xlsx Estimate E2 =C2*0.05'). State 'existing formulas maathaadha / preserve existing formulas'. For a disagreement between sources state 'conflict report pannu; auto select pannaadha'. Every applied edit must carry: target_file, sheet, cell, value, source_file, source_page (1-based page for PDF/image sources), evidence (exact visible text) and reason. Supported instruction languages: Tamil, Tanglish or English.",
+  "input_files": [
+    {
+      "name": "proj_alpha.xlsx",
+      "type": "Excel",
+      "sheet": "Estimate",
+      "existing_formulas": [
+        "D2 =B2*C2",
+        "D3 =B3*C3"
+      ],
+      "merged": [
+        "A5:D5"
+      ],
+      "print_area": "A1:F5"
+    },
+    {
+      "name": "proj_beta.xlsx",
+      "type": "Excel",
+      "sheet": "Estimate",
+      "existing_formulas": [
+        "D2 =B2*C2",
+        "D3 =B3*C3"
+      ],
+      "print_area": "A1:E3"
+    },
+    {
+      "name": "alpha_doc.pdf",
+      "type": "PDF",
+      "pages": 2,
+      "golden_values": [
+        "page1: Project Alpha Earthwork Quantity 12 Rate 110",
+        "page2: Project Beta Plaster Quantity 25"
+      ]
+    },
+    {
+      "name": "beta_doc.pdf",
+      "type": "PDF",
+      "pages": 1,
+      "golden_values": [
+        "Project Beta Plaster Rate 35; Project Alpha Earthwork Rate 120"
+      ]
+    },
+    {
+      "name": "broken_scan.pdf",
+      "type": "PDF (unreadable)",
+      "expected": "note sheet + warning, batch continues"
+    }
+  ],
+  "expected_sheets": [
+    "Summary",
+    "proj_alpha - Estimate",
+    "proj_beta - Estimate",
+    "Alpha Source",
+    "Beta Source",
+    "broken_scan (Unreadable file)",
+    "Sources",
+    "Audit & Review"
+  ],
+  "expected_rows": {
+    "Alpha Source": [
+      {
+        "Item": "Earthwork",
+        "Qty": 12,
+        "Rate": 110,
+        "Source File": "alpha_doc.pdf",
+        "Source Page": 1
+      }
+    ],
+    "Beta Source": [
+      {
+        "Item": "Plaster",
+        "Qty": 25,
+        "Rate": 35,
+        "Source File": "beta_doc.pdf",
+        "Source Page": 1
+      }
+    ]
+  },
+  "expected_valid_edits": [
+    {
+      "sheet": "proj_alpha - Estimate",
+      "cell": "B2",
+      "value": 12
+    },
+    {
+      "sheet": "proj_alpha - Estimate",
+      "cell": "E2",
+      "value": "=C2*0.05"
+    },
+    {
+      "sheet": "proj_alpha - Estimate",
+      "cell": "F2",
+      "value": "=D2+E2"
+    },
+    {
+      "sheet": "proj_beta - Estimate",
+      "cell": "B2",
+      "value": 25
+    },
+    {
+      "sheet": "proj_beta - Estimate",
+      "cell": "C2",
+      "value": 35
+    },
+    {
+      "sheet": "proj_beta - Estimate",
+      "cell": "E2",
+      "value": "=C2*0.02"
+    }
+  ],
+  "expected_conflict": {
+    "target_file": "proj_alpha.xlsx",
+    "sheet": "proj_alpha - Estimate",
+    "cell": "C2",
+    "values": [
+      110,
+      120
+    ],
+    "result": "rejected; original value 100 retained; conflict row in Audit & Review"
+  },
+  "expected_rejected": [
+    {
+      "target": "proj_alpha - Estimate D2",
+      "value": 999,
+      "reason": "Existing formula protected"
+    },
+    {
+      "target": "proj_alpha - Estimate C2",
+      "values": [
+        110,
+        120
+      ],
+      "reason": "Conflicting values; none applied"
+    }
+  ],
+  "expected_formula_cells": [
+    {
+      "sheet": "proj_alpha - Estimate",
+      "cell": "D2",
+      "expected": "=B2*C2",
+      "cached": 1200,
+      "kind": "existing"
+    },
+    {
+      "sheet": "proj_alpha - Estimate",
+      "cell": "D3",
+      "expected": "=B3*C3",
+      "cached": 1000,
+      "kind": "existing"
+    },
+    {
+      "sheet": "proj_alpha - Estimate",
+      "cell": "E2",
+      "expected": "=C2*0.05",
+      "cached": 5,
+      "kind": "new"
+    },
+    {
+      "sheet": "proj_alpha - Estimate",
+      "cell": "F2",
+      "expected": "=D2+E2",
+      "cached": 1205,
+      "kind": "new"
+    },
+    {
+      "sheet": "proj_beta - Estimate",
+      "cell": "D2",
+      "expected": "=B2*C2",
+      "cached": 875,
+      "kind": "existing"
+    },
+    {
+      "sheet": "proj_beta - Estimate",
+      "cell": "D3",
+      "expected": "=B3*C3",
+      "cached": 1200,
+      "kind": "existing"
+    },
+    {
+      "sheet": "proj_beta - Estimate",
+      "cell": "E2",
+      "expected": "=C2*0.02",
+      "cached": 0.7,
+      "kind": "new"
+    }
+  ],
+  "expected_totals": {
+    "proj_alpha - Estimate": {
+      "D2": 1200,
+      "D3": 1000,
+      "E2": 5,
+      "F2": 1205
+    },
+    "proj_beta - Estimate": {
+      "D2": 875,
+      "D3": 1200,
+      "E2": 0.7
+    }
+  },
+  "expected_warnings": [
+    "broken_scan.pdf"
+  ],
+  "expected_verification": "DRAFT / review required; never automatic VERIFIED",
+  "hard_gates": [
+    "wrong_project_mapping",
+    "silent_data_loss",
+    "silent_conflict_resolution",
+    "unauthorized_formula_changes",
+    "api_key_leakage"
+  ]
+}

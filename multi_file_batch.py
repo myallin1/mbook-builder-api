@@ -677,12 +677,16 @@ def _apply_batch_edits(
             if target_st is None:
                 matches = [st for st in by_file.get(target_file.lower(), []) if str(st["sheet"]).lower() == sheet_in.lower()]
                 target_st = matches[0] if len(matches) == 1 else None
+            if target_st is None:
+                reject(idx, edit, sheet_in, cell_ref, "Target sheet not found in copied Excel workbooks")
+                continue
         else:
             matches = by_target.get(sheet_in.lower(), [])
             if not matches:
                 matches = [st for st in excel_stats if str(st.get("source_sheet", "")).strip().lower() == sheet_in.lower()]
             if len(matches) == 1:
-                target_st = matches[0]
+                reject(idx, edit, sheet_in, cell_ref, "Missing required target_file for Excel edit")
+                continue
             elif len(matches) > 1:
                 ambiguity = matches
         if target_st is None:
@@ -709,6 +713,10 @@ def _apply_batch_edits(
             if edit.get("requires_page") and isinstance(page_min, int) and isinstance(page_max, int) and not (page_min <= page <= page_max):
                 reject(idx, edit, target_st["sheet"], cell_ref, f"source_page {page} is outside the reviewed page range {page_min}-{page_max}", str(target_st["source"]))
                 continue
+
+        if not str(edit.get("evidence") or "").strip():
+            reject(idx, edit, target_st["sheet"], cell_ref, "Missing required evidence for edit", str(target_st["source"]))
+            continue
 
         value = edit.get("value")
         if isinstance(value, float) and not math.isfinite(value):

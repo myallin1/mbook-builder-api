@@ -1,0 +1,10 @@
+Golden acceptance instruction format:
+1. Name the target Excel file, sheet and A1 cell for every change.
+2. Percentage/formula changes: "<file> <sheet> <cell> = <formula>" e.g. "proj_alpha.xlsx Estimate E2 =C2*0.05".
+3. Say "existing formulas maathaadha / preserve existing formulas".
+4. For disagreements: "conflict report pannu; auto select pannaadha".
+5. Each applied edit requires target_file, sheet, cell, value, source_file, source_page and evidence.
+6. Tamil, Tanglish or English instruction accepted.
+
+Benchmark instruction:
+Alpha and Beta rendu project-um serthu oru Excel workbook ready pannu. PDF values-a proj_alpha.xlsx / proj_beta.xlsx Estimate sheets-la update pannu. Alpha C2 rate rendu PDF-la vera vera irundha conflict report pannu; auto select pannaadha. Alpha E2-la 5% rate formula =C2*0.05 podu; Alpha F2-la total formula =D2+E2 podu. Beta E2-la 2% contingency formula =C2*0.02 podu. Existing formulas-a maathaadha. Tamil/Tanglish instruction-a follow pannu.
